@@ -75,6 +75,14 @@ body.chrome-collapsed .floating-expand-bar{display:flex}
 .btn.green{background:#64816b;color:#fff}
 .btn.sm{padding:7px 11px;font-size:12px;border-radius:9px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.voice-active{background:#b8453f;color:#fff;box-shadow:0 0 0 4px rgba(184,69,63,.22);animation:voicePulse 1.3s infinite}
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 3px rgba(184,69,63,.22)}50%{box-shadow:0 0 0 7px rgba(184,69,63,.08)}}
+
+.voice-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.voice-status{font-size:12px;color:var(--muted)}
+.voice-status.live{color:#b8453f;font-weight:600}
+.audio-box{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);display:flex;flex-direction:column;gap:8px}
+.audio-box audio{width:100%;height:34px}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .lore-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:16px}
@@ -114,7 +122,6 @@ body.chrome-collapsed .floating-expand-bar{display:flex}
 .subnav button.active{background:#292621;border-color:#292621;color:#f5ead8}
 body.dark .subnav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
-/* --- СТУДИЯ ПИСЬМА: ЛЕВАЯ ПАНЕЛЬ + ПРАВАЯ МАШИНКА --- */
 .studio-top-strip{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
   background:var(--paper);border:1px solid var(--line);border-radius:14px;
@@ -142,7 +149,6 @@ body.chrome-collapsed .studio-sidebar{top:14px;max-height:calc(100vh - 28px)}
 
 .studio-main{min-width:0}
 
-/* --- ГЛАВЫ КНИГИ --- */
 .chapter-strip{
   display:flex;align-items:center;gap:8px;overflow:auto;
   padding:8px 10px;margin-bottom:10px;
@@ -155,7 +161,6 @@ body.chrome-collapsed .studio-sidebar{top:14px;max-height:calc(100vh - 28px)}
 .chapter-pill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
 .chapter-words{font-size:10px;opacity:.78}
 
-/* --- ПЕЧАТНАЯ МАШИНКА --- */
 .typewriter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:9px 14px;margin-bottom:10px}
 .tw-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 
@@ -211,7 +216,6 @@ body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,1
   font:22px/1.3 Georgia,serif;color:var(--sheet-ink);padding:0 0 8px;border-radius:0;flex-shrink:0
 }
 
-/* Поле листа с рукописными пометками */
 .paper-margin-col{
   border-left:1.5px dashed var(--margin-line);
   background:var(--margin-bg);
@@ -319,7 +323,6 @@ body.dark .paper-cylinder{background:linear-gradient(180deg,#3d3730 0%,#63594e 1
 .machine-assembly.carriage-return .paper-sheet{animation:carriageReturn .34s ease-out}
 @keyframes carriageReturn{0%{transform:translateX(-5px)}35%{transform:translateX(5px)}100%{transform:translateX(0)}}
 
-/* --- ТАЙМЛАЙН --- */
 .tl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .tl-canvas-wrap{padding:22px 18px 26px;min-height:300px;background:radial-gradient(ellipse at 10% 0%,var(--surface) 0%,transparent 55%),var(--bg);border:1px solid var(--line);border-radius:18px;position:relative;overflow:auto;box-shadow:var(--shadow)}
 .tl-board{position:relative;min-width:max-content;padding:12px 10px 18px}
@@ -342,7 +345,6 @@ body.dark .paper-cylinder{background:linear-gradient(180deg,#3d3730 0%,#63594e 1
 .tl-node-actions .btn{font-size:10px!important}
 .tl-empty-lane{grid-column:1/-1;color:var(--muted);font:italic 12px Georgia,serif;padding:12px 0;position:relative;z-index:1}
 
-/* --- КАРТОЧКИ ПЕРСОНАЖЕЙ / ЛОКАЦИЙ / МИРА (СХЕМА: ТЕКСТ + ФОТО СБОКУ + ЛИНИЯ МУДБОРДОВ ВНИЗУ) --- */
 .entry-card{
   background:var(--paper);border:1px solid var(--line);border-radius:16px;
   padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px
@@ -358,7 +360,7 @@ body.dark .paper-cylinder{background:linear-gradient(180deg,#3d3730 0%,#63594e 1
   display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap
 }
 .entry-card h3{font:21px/1.25 Georgia,serif;margin:0;overflow-wrap:anywhere}
-.entry-card p{font-size:13px;line-height:1.55;margin:0;white-space:pre-wrap;color:var(--ink);overflow-wrap:anywhere}
+.entry-card p{font:13px/1.55 Georgia,serif;margin:0;white-space:pre-wrap;color:var(--ink);overflow-wrap:anywhere}
 .entry-badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--surface-soft);color:var(--ink);font-weight:600}
 .lore-portrait{
   width:132px;min-height:164px;max-height:210px;flex-shrink:0;
@@ -576,6 +578,274 @@ function playKeySound(){
     osc.start(now);
     osc.stop(now + 0.027);
   } catch (e) {}
+}
+
+// --- ГОЛОСОВОЙ ВВОД И РАСШИФРОВКА АУДИО ---
+let activeDictation = {
+  recognition: null,
+  targetId: null,
+  statusId: null,
+  btnId: null,
+  isManuscript: false
+};
+
+function getSpeechRecognitionCtor(){
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+function setVoiceStatus(statusId, text, live=false){
+  const el = document.getElementById(statusId);
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle("live", !!live);
+}
+
+function setVoiceBtnState(btnId, listening){
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.classList.toggle("voice-active", !!listening);
+  btn.textContent = listening ? "⏹ Стоп запись" : "🎤 Голос";
+}
+
+function stopVoiceDictation(silent=false){
+  if (activeDictation.recognition) {
+    try { activeDictation.recognition.stop(); } catch(e){}
+  }
+  if (activeDictation.statusId && !silent) {
+    setVoiceStatus(activeDictation.statusId, "Запись голоса остановлена", false);
+  }
+  if (activeDictation.btnId) {
+    setVoiceBtnState(activeDictation.btnId, false);
+  }
+  activeDictation = {
+    recognition: null,
+    targetId: null,
+    statusId: null,
+    btnId: null,
+    isManuscript: false
+  };
+}
+
+function appendRecognizedText(targetId, spoken, isManuscript=false){
+  const ta = document.getElementById(targetId);
+  if (!ta || !spoken) return;
+  const clean = spoken.trim();
+  if (!clean) return;
+
+  const start = ta.selectionStart ?? ta.value.length;
+  const end = ta.selectionEnd ?? start;
+  const before = ta.value.slice(0, start);
+  const after = ta.value.slice(end);
+  const needSpace = before && !/[\s\n]$/.test(before) ? " " : "";
+  const needTrailingSpace = after && !/^[\s\n]/.test(after) ? " " : "";
+  const inserted = needSpace + clean + needTrailingSpace;
+
+  ta.value = before + inserted + after;
+  const newPos = before.length + inserted.length;
+  ta.setSelectionRange(newPos, newPos);
+  ta.dispatchEvent(new Event("input", { bubbles: true }));
+
+  if (isManuscript) {
+    playKeySound();
+    const assembly = document.getElementById("machineAssembly");
+    if (assembly) {
+      assembly.classList.remove("striking");
+      void assembly.offsetWidth;
+      assembly.classList.add("striking");
+      setTimeout(() => assembly.classList.remove("striking"), 95);
+    }
+  }
+}
+
+function toggleVoiceDictation(targetId, statusId="voiceStatus", btnId="voiceBtn", isManuscript=false, lang="ru-RU"){
+  if (activeDictation.recognition && activeDictation.targetId === targetId) {
+    stopVoiceDictation(false);
+    return;
+  }
+  stopVoiceDictation(true);
+
+  const SR = getSpeechRecognitionCtor();
+  if (!SR) {
+    setVoiceStatus(statusId, "Распознавание речи не поддерживается в этом браузере (попробуй Chrome / Edge / Safari)", false);
+    toast("Браузер не поддерживает Web Speech API");
+    return;
+  }
+
+  const langSel = document.getElementById("voiceLang");
+  const chosenLang = (langSel && langSel.value) || lang || "ru-RU";
+
+  const rec = new SR();
+  rec.lang = chosenLang;
+  rec.interimResults = true;
+  rec.continuous = true;
+
+  activeDictation = {
+    recognition: rec,
+    targetId,
+    statusId,
+    btnId,
+    isManuscript
+  };
+
+  setVoiceBtnState(btnId, true);
+  setVoiceStatus(statusId, `Слушаю (${chosenLang}) — говори в микрофон…`, true);
+
+  rec.onresult = (event) => {
+    let finalChunk = "";
+    let interimChunk = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const res = event.results[i];
+      const txt = res[0]?.transcript || "";
+      if (res.isFinal) finalChunk += txt;
+      else interimChunk += txt;
+    }
+    if (finalChunk.trim()) {
+      appendRecognizedText(targetId, finalChunk, isManuscript);
+    }
+    if (interimChunk.trim()) {
+      setVoiceStatus(statusId, `Распознаётся: «${interimChunk.trim()}»`, true);
+    } else if (finalChunk.trim()) {
+      setVoiceStatus(statusId, `Слушаю (${chosenLang}) — записано`, true);
+    }
+  };
+
+  rec.onerror = (event) => {
+    const err = event.error || "unknown";
+    let msg = "Ошибка микрофона: " + err;
+    if (err === "not-allowed" || err === "service-not-allowed") msg = "Доступ к микрофону запрещён в настройках браузера";
+    else if (err === "no-speech") msg = "Речь не обнаружена, говори громче или нажми Стоп";
+    else if (err === "audio-capture") msg = "Микрофон не найден";
+    else if (err === "network") msg = "Нужен доступ к сети для сервиса распознавания речи";
+    setVoiceStatus(statusId, msg, false);
+    setVoiceBtnState(btnId, false);
+    activeDictation = { recognition: null, targetId: null, statusId: null, btnId: null, isManuscript: false };
+  };
+
+  rec.onend = () => {
+    if (activeDictation.recognition === rec) {
+      setVoiceBtnState(btnId, false);
+      setVoiceStatus(statusId, "Распознавание завершено", false);
+      activeDictation = { recognition: null, targetId: null, statusId: null, btnId: null, isManuscript: false };
+    }
+  };
+
+  try {
+    rec.start();
+  } catch(e) {
+    setVoiceBtnState(btnId, false);
+    setVoiceStatus(statusId, "Не удалось запустить микрофон", false);
+  }
+}
+
+let draftAudioDataUrl = "";
+let draftAudioName = "";
+
+function setDraftAudioPlayer(dataUrl, fileName=""){
+  draftAudioDataUrl = dataUrl || "";
+  draftAudioName = fileName || "";
+  const wrap = document.getElementById("noteAudioPreview");
+  if (!wrap) return;
+  if (!draftAudioDataUrl) {
+    wrap.innerHTML = "";
+    return;
+  }
+  wrap.innerHTML = `
+    <div class="audio-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span style="font-size:12px;font-weight:600">🎧 ${esc(draftAudioName || "Аудиозаметка")}</span>
+        <button type="button" class="btn ghost sm" onclick="clearDraftAudio()">Убрать аудио</button>
+      </div>
+      <audio id="noteAudioEl" controls src="${draftAudioDataUrl}"></audio>
+    </div>
+  `;
+}
+
+function clearDraftAudio(){
+  draftAudioDataUrl = "";
+  draftAudioName = "";
+  const inp = document.getElementById("naudio");
+  if (inp) inp.value = "";
+  setDraftAudioPlayer("", "");
+}
+
+function handleAudioFileSelect(file){
+  if (!file) return;
+  if (file.size > 4 * 1024 * 1024) {
+    toast("Файл больше 4 МБ — для быстрой синхронизации лучше использовать короткие записи");
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    setDraftAudioPlayer(reader.result, file.name);
+    toast("Аудио прикреплено. Можно прослушать и расшифровать.");
+  };
+  reader.readAsDataURL(file);
+}
+
+function transcribeAttachedAudio(targetId="nbody", statusId="voiceStatus"){
+  const audioEl = document.getElementById("noteAudioEl");
+  if (!audioEl || !audioEl.src) {
+    toast("Сначала выбери аудиофайл");
+    return;
+  }
+  const SR = getSpeechRecognitionCtor();
+  audioEl.currentTime = 0;
+  audioEl.play().catch(() => {});
+
+  if (!SR) {
+    setVoiceStatus(statusId, "Воспроизвожу аудио — введи расшифровку голосом или вручную в текст", true);
+    return;
+  }
+
+  stopVoiceDictation(true);
+  const langSel = document.getElementById("voiceLang");
+  const chosenLang = (langSel && langSel.value) || "ru-RU";
+  const rec = new SR();
+  rec.lang = chosenLang;
+  rec.interimResults = true;
+  rec.continuous = true;
+
+  activeDictation = {
+    recognition: rec,
+    targetId,
+    statusId,
+    btnId: "voiceBtn",
+    isManuscript: false
+  };
+  setVoiceBtnState("voiceBtn", true);
+  setVoiceStatus(statusId, "Идёт расшифровка воспроизводимого аудио…", true);
+
+  rec.onresult = (event) => {
+    let finalChunk = "";
+    let interimChunk = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const res = event.results[i];
+      const txt = res[0]?.transcript || "";
+      if (res.isFinal) finalChunk += txt;
+      else interimChunk += txt;
+    }
+    if (finalChunk.trim()) {
+      appendRecognizedText(targetId, finalChunk, false);
+    }
+    if (interimChunk.trim()) {
+      setVoiceStatus(statusId, `Расшифровка: «${interimChunk.trim()}»`, true);
+    }
+  };
+
+  rec.onerror = () => {
+    setVoiceStatus(statusId, "Браузер не захватил звук из динамика — говори в микрофон или запиши расшифровку", false);
+    setVoiceBtnState("voiceBtn", false);
+    activeDictation = { recognition: null, targetId: null, statusId: null, btnId: null, isManuscript: false };
+  };
+
+  audioEl.onended = () => {
+    setTimeout(() => stopVoiceDictation(false), 600);
+  };
+
+  try {
+    rec.start();
+  } catch(e) {
+    setVoiceStatus(statusId, "Не удалось запустить расшифровку", false);
+  }
 }
 
 const DEFAULT_TAGS = [
@@ -1080,6 +1350,7 @@ function sheetCard(n){
     <div class="sheet-top"><span>${esc(n.tag||"Идея")}</span>${stars(n.stars||0)}</div>
     <h3>${esc(n.title||"Листочек без заголовка")}</h3>
     ${n.body ? `<p>${esc(n.body)}</p>` : ""}
+    ${n.audio ? `<div class="chip link">🎧 Аудио${n.audioName ? ` · ${esc(n.audioName)}` : ""}</div>` : ""}
     ${n.image ? `<img src="${n.image}" alt="">` : ""}
     <div class="chips">
       ${badge ? `<span class="chip link">${esc(badge)}</span>` : ""}
@@ -1093,6 +1364,7 @@ function heading(kicker, title, sub, button=""){
 }
 
 function render(){
+  stopVoiceDictation(true);
   applyTheme();
   document.documentElement.style.setProperty("--accent", state.accent || "#8b5360");
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.page === page));
@@ -1102,7 +1374,7 @@ function render(){
   else if (page === "writing") renderWritingStudio(root);
   else if (page === "inbox") {
     const items = state.notes.filter(n => n.status === "inbox");
-    root.innerHTML = heading("СВЕЖИЕ ИДЕИ", "Листочки", `${items.length} листочков в стопке. Записывай на лету, а потом прикрепи к книге или разбери.`) +
+    root.innerHTML = heading("СВЕЖИЕ ИДЕИ", "Листочки", `${items.length} листочков в стопке. Записывай голосом или на лету, а потом прикрепи к книге или разбери.`) +
       `<div style="margin-bottom:16px"><button class="btn" onclick="editNote()">＋ Новый листочек</button></div>` +
       (items.length
         ? `<div class="grid">${items.map(sheetCard).join("")}</div>`
@@ -1370,6 +1642,10 @@ function openMarginNoteModal(noteId=null){
     <button class="close" onclick="closeModal()">×</button>
     <h2>${existing ? "Пометка на поле" : "Новая пометка на поле"}</h2>
     ${quote ? `<div style="margin:8px 0 4px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--surface-soft);border-radius:6px;font:italic 13px Georgia,serif">«${esc(quote)}»</div>` : `<div class="sub">Совет: выдели кусок текста на листе перед нажатием кнопки, чтобы привязать пометку к фразе.</div>`}
+    <div class="voice-bar">
+      <button type="button" class="btn secondary sm" id="marginVoiceBtn" onclick="toggleVoiceDictation('marginNoteText','marginVoiceStatus','marginVoiceBtn',false)">🎤 Голос</button>
+      <span class="voice-status" id="marginVoiceStatus">Можно продиктовать пометку голосом</span>
+    </div>
     <label>Рукописная заметка на краю</label>
     <textarea id="marginNoteText" placeholder="Например: Усилить контраст сцены, добавить запах дождя…" style="font:600 22px/1.3 'Caveat','Segoe Script',cursive">${esc(existing ? existing.text : "")}</textarea>
     <div class="form-actions">
@@ -1382,6 +1658,7 @@ function openMarginNoteModal(noteId=null){
 }
 
 function saveMarginNote(noteId=""){
+  stopVoiceDictation(true);
   const b = activeBook();
   const ch = activeChapter(b);
   ch.annotations = ch.annotations || [];
@@ -1478,6 +1755,7 @@ function renderTypewriter(container, b){
 
     <div class="typewriter-toolbar">
       <div class="tw-controls">
+        <button class="btn secondary sm" id="twVoiceBtn" onclick="toggleVoiceDictation('twText','twVoiceStatus','twVoiceBtn',true)">🎤 Диктовать</button>
         <button class="btn sm ${focusOn ? "" : "secondary"}" onclick="toggleFocusHighlight()">
           ${focusOn ? "✦ Подсветка: ВКЛ" : "✧ Подсветка: ВЫКЛ"}
         </button>
@@ -1491,7 +1769,7 @@ function renderTypewriter(container, b){
           ✎ Пометка на поле${annotations.length ? ` (${annotations.length})` : ""}
         </button>
       </div>
-      <span class="sub" style="margin:0">Глава ${b.chapters.findIndex(c => c.id === ch.id) + 1} из ${b.chapters.length} · всего ${totalBookWords(b)} сл.</span>
+      <span class="voice-status" id="twVoiceStatus">Глава ${b.chapters.findIndex(c => c.id === ch.id) + 1} из ${b.chapters.length} · всего ${totalBookWords(b)} сл.</span>
     </div>
 
     <div class="machine-assembly ${focusOn ? "lit" : ""}" id="machineAssembly">
@@ -1984,7 +2262,7 @@ function deleteTimelineEvent(id){
   save(); render();
 }
 
-// --- ПЕРСОНАЖИ / ЛОКАЦИИ / МИР (СХЕМА: ТЕКСТ + ФОТО СБОКУ + ЛИНИЯ МУДБОРДОВ ВНИЗУ) ---
+// --- ПЕРСОНАЖИ / ЛОКАЦИИ / МИР ---
 const LORE_META = {
   characters: {
     title: "Персонажи",
@@ -2283,16 +2561,35 @@ function attachOptions(chosenType="", chosenId=""){
 function editNote(id=null, presetType="", presetId=""){
   const n = id
     ? state.notes.find(x => x.id === id)
-    : { title:"", body:"", tag:state.tags[0]?.name||"", tags:[], stars:0, color:SHEET_COLORS[0], image:"", attachType:presetType, attachId:presetId };
+    : { title:"", body:"", tag:state.tags[0]?.name||"", tags:[], stars:0, color:SHEET_COLORS[0], image:"", audio:"", audioName:"", attachType:presetType, attachId:presetId };
   selectedColor = n.color || SHEET_COLORS[0];
+  draftAudioDataUrl = n.audio || "";
+  draftAudioName = n.audioName || "";
 
   openModal(`
     <button class="close" onclick="closeModal()">×</button>
     <h2>${id ? "Листочек" : "Новый листочек"}</h2>
     <label>Заголовок</label>
     <input id="ntitle" maxlength="120" value="${esc(n.title)}" placeholder="Короткая суть мысли…">
-    <label>Текст листочка</label>
-    <textarea id="nbody" placeholder="Запиши идею, сцену, деталь мира…">${esc(n.body)}</textarea>
+
+    <label>Голосовой ввод и расшифровка</label>
+    <div class="voice-bar">
+      <button type="button" class="btn sm" id="voiceBtn" onclick="toggleVoiceDictation('nbody','voiceStatus','voiceBtn',false)">🎤 Голос</button>
+      <button type="button" class="btn secondary sm" onclick="document.getElementById('naudio').click()">🎧 Аудиофайл</button>
+      <button type="button" class="btn ghost sm" onclick="transcribeAttachedAudio('nbody','voiceStatus')">▶ Расшифровать аудио</button>
+      <select id="voiceLang" style="width:auto;padding:6px 10px;font-size:12px">
+        <option value="ru-RU" selected>RU</option>
+        <option value="en-US">EN</option>
+        <option value="fi-FI">FI</option>
+        <option value="uk-UA">UK</option>
+      </select>
+    </div>
+    <div class="voice-status" id="voiceStatus">Нажми «🎤 Голос» для диктовки или прикрепи аудиофайл для расшифровки</div>
+    <input id="naudio" type="file" accept="audio/*" style="display:none" onchange="handleAudioFileSelect(this.files[0])">
+    <div id="noteAudioPreview"></div>
+
+    <label>Текст листочка / расшифровка</label>
+    <textarea id="nbody" placeholder="Запиши идею, продиктуй голосом или вставь расшифровку…">${esc(n.body)}</textarea>
     <label>Прикрепить к книге, главе или элементу мира</label>
     <select id="nattach">${attachOptions(n.attachType, n.attachId)}</select>
     <div class="row">
@@ -2312,9 +2609,12 @@ function editNote(id=null, presetType="", presetId=""){
       <button class="btn" onclick="saveNote('${id||""}')">Сохранить</button>
     </div>
   `);
+
+  setDraftAudioPlayer(draftAudioDataUrl, draftAudioName);
 }
 
 function saveNote(id){
+  stopVoiceDictation(true);
   const old = id ? state.notes.find(x => x.id === id) : null;
   const rawAttach = document.getElementById("nattach").value;
   let attachType = "", attachId = "";
@@ -2335,6 +2635,8 @@ function saveNote(id){
       tags: document.getElementById("ntags").value.split(",").map(x => x.trim()).filter(Boolean),
       color: selectedColor,
       image: img ?? old?.image ?? "",
+      audio: draftAudioDataUrl || "",
+      audioName: draftAudioName || "",
       attachType,
       attachId,
       status: old?.status || "inbox",
@@ -2551,7 +2853,7 @@ function saveTag(i){
 }
 
 function openModal(html){ document.getElementById("dialog").innerHTML = html; document.getElementById("modal").classList.add("open"); }
-function closeModal(){ document.getElementById("modal").classList.remove("open"); }
+function closeModal(){ stopVoiceDictation(true); document.getElementById("modal").classList.remove("open"); }
 document.getElementById("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 document.getElementById("nav").addEventListener("click", e => {
   const b = e.target.closest("button[data-page]");
