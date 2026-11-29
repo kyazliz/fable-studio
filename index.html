@@ -83,6 +83,8 @@ body.chrome-collapsed .floating-expand-bar{display:flex}
 .voice-status.live{color:#b8453f;font-weight:600}
 .audio-box{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);display:flex;flex-direction:column;gap:8px}
 .audio-box audio{width:100%;height:34px}
+.img-picker-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.img-picker-row input[type="file"]{flex:1;min-width:180px}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .lore-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:16px}
@@ -739,6 +741,8 @@ function toggleVoiceDictation(targetId, statusId="voiceStatus", btnId="voiceBtn"
 
 let draftAudioDataUrl = "";
 let draftAudioName = "";
+let draftNoteImage = "";
+let draftBookCoverImage = "";
 
 function setDraftAudioPlayer(dataUrl, fileName=""){
   draftAudioDataUrl = dataUrl || "";
@@ -846,6 +850,106 @@ function transcribeAttachedAudio(targetId="nbody", statusId="voiceStatus"){
   } catch(e) {
     setVoiceStatus(statusId, "Не удалось запустить расшифровку", false);
   }
+}
+
+async function readClipboardImageFiles(){
+  if (!navigator.clipboard || !navigator.clipboard.read) {
+    toast("Буфер картинок недоступен в этом браузере");
+    return [];
+  }
+  try {
+    const items = await navigator.clipboard.read();
+    const files = [];
+    for (const item of items) {
+      const imgType = item.types.find(t => t.startsWith("image/"));
+      if (imgType) {
+        const blob = await item.getType(imgType);
+        if (blob) files.push(blob);
+      }
+    }
+    if (!files.length) toast("В буфере обмена нет картинки");
+    return files;
+  } catch (err) {
+    toast("Разреши доступ к буферу обмена в браузере");
+    return [];
+  }
+}
+
+function renderNoteImagePreviewHtml(){
+  if (!draftNoteImage) return "";
+  return `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap">
+    <img src="${draftNoteImage}" style="max-height:120px;border-radius:8px;border:1px solid var(--line)">
+    <button type="button" class="btn ghost sm" onclick="clearNoteImage()">Убрать картинку</button>
+  </div>`;
+}
+
+function clearNoteImage(){
+  draftNoteImage = "";
+  const prev = document.getElementById("noteImagePreview");
+  const inp = document.getElementById("nimage");
+  if (prev) prev.innerHTML = "";
+  if (inp) inp.value = "";
+}
+
+async function pasteNoteImageFromClipboard(){
+  const files = await readClipboardImageFiles();
+  if (!files.length) return;
+  compressImage(files[0], 850, 0.78, (compressed) => {
+    draftNoteImage = compressed;
+    const prev = document.getElementById("noteImagePreview");
+    if (prev) prev.innerHTML = renderNoteImagePreviewHtml();
+    toast("Картинка вставлена на листочек");
+  });
+}
+
+function renderBookCoverPreviewHtml(){
+  if (!draftBookCoverImage) return "";
+  return `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap">
+    <img src="${draftBookCoverImage}" style="max-height:120px;border-radius:8px;border:1px solid var(--line)">
+    <button type="button" class="btn ghost sm" onclick="clearBookCoverImage()">Убрать обложку</button>
+  </div>`;
+}
+
+function clearBookCoverImage(){
+  draftBookCoverImage = "";
+  const prev = document.getElementById("bookCoverPreview");
+  const inp = document.getElementById("bCover");
+  if (prev) prev.innerHTML = "";
+  if (inp) inp.value = "";
+}
+
+async function pasteBookCoverFromClipboard(){
+  const files = await readClipboardImageFiles();
+  if (!files.length) return;
+  compressImage(files[0], 700, 0.78, (compressed) => {
+    draftBookCoverImage = compressed;
+    const prev = document.getElementById("bookCoverPreview");
+    if (prev) prev.innerHTML = renderBookCoverPreviewHtml();
+    toast("Обложка вставлена из буфера обмена");
+  });
+}
+
+async function pasteLoreMainImageFromClipboard(){
+  const files = await readClipboardImageFiles();
+  if (!files.length) return;
+  compressImage(files[0], 700, 0.8, (compressed) => {
+    draftLoreImage = compressed;
+    const prev = document.getElementById("loreImagePreview");
+    if (prev) prev.innerHTML = renderLoreImagePreviewHtml();
+    toast("Главное фото вставлено из буфера обмена");
+  });
+}
+
+async function pasteLoreMoodboardFromClipboard(){
+  const files = await readClipboardImageFiles();
+  if (!files.length) return;
+  files.forEach((f) => {
+    compressImage(f, 650, 0.76, (compressed) => {
+      draftLoreMoodboard.push(compressed);
+      renderMoodboardDraft();
+    });
+  });
+  toast(files.length > 1 ? `Вставлено ${files.length} кадров в мудборд` : "Картинка вставлена в мудборд");
 }
 
 const DEFAULT_TAGS = [
@@ -2417,12 +2521,20 @@ function editLoreItem(kind, id=null){
     <textarea id="loreDesc" placeholder="Подробности…">${esc(item.desc||"")}</textarea>
 
     <label>${meta.imageLbl}</label>
-    <input id="loreImageInput" type="file" accept="image/*">
+    <div class="img-picker-row">
+      <input id="loreImageInput" type="file" accept="image/*">
+      <button type="button" class="btn secondary sm" onclick="pasteLoreMainImageFromClipboard()">📋 Из буфера</button>
+    </div>
     <div id="loreImagePreview">${renderLoreImagePreviewHtml()}</div>
 
-    <label>${meta.moodboardLbl}</label>
-    <input id="loreMoodboardInput" type="file" accept="image/*" multiple>
-    <div id="loreMoodboardDraft"></div>
+    <div id="loreMoodboardSection">
+      <label>${meta.moodboardLbl}</label>
+      <div class="img-picker-row">
+        <input id="loreMoodboardInput" type="file" accept="image/*" multiple>
+        <button type="button" class="btn secondary sm" onclick="pasteLoreMoodboardFromClipboard()">📋 Вставить в мудборд</button>
+      </div>
+      <div id="loreMoodboardDraft"></div>
+    </div>
 
     <div class="form-actions">
       <button class="btn secondary" onclick="closeModal()">Отмена</button>
@@ -2491,6 +2603,7 @@ function deleteLoreItem(kind, id){
 function editBook(id=null){
   const b = id ? state.books.find(x => x.id === id) : { title:"", author:"", synopsis:"", coverColor: COVER_COLORS[0], coverImage:"" };
   selectedCoverColor = b.coverColor || COVER_COLORS[0];
+  draftBookCoverImage = b.coverImage || "";
   openModal(`
     <button class="close" onclick="closeModal()">×</button>
     <h2>${id ? "Настройки книги" : "Новая книга"}</h2>
@@ -2503,8 +2616,11 @@ function editBook(id=null){
     <label>Цвет обложки</label>
     <div class="colorline">${COVER_COLORS.map(c => `<button type="button" class="swatch ${selectedCoverColor===c?"selected":""}" style="background:${c}" onclick="selectedCoverColor='${c}';document.querySelectorAll('#modal .swatch').forEach(x=>x.classList.remove('selected'));this.classList.add('selected')"></button>`).join("")}</div>
     <label>Обложка (картинка)</label>
-    <input id="bCover" type="file" accept="image/*">
-    ${b.coverImage ? `<img src="${b.coverImage}" style="max-height:120px;border-radius:8px;margin-top:8px">` : ""}
+    <div class="img-picker-row">
+      <input id="bCover" type="file" accept="image/*">
+      <button type="button" class="btn secondary sm" onclick="pasteBookCoverFromClipboard()">📋 Из буфера</button>
+    </div>
+    <div id="bookCoverPreview">${renderBookCoverPreviewHtml()}</div>
     <div class="form-actions">
       <button class="btn secondary" onclick="closeModal()">Отмена</button>
       <button class="btn" onclick="saveBook('${id||""}')">Сохранить книгу</button>
@@ -2521,10 +2637,10 @@ function saveBook(id){
 
   const finish = img => {
     if (old) {
-      Object.assign(old, { title, author, synopsis, coverColor: selectedCoverColor, coverImage: img ?? old.coverImage, updated: Date.now() });
+      Object.assign(old, { title, author, synopsis, coverColor: selectedCoverColor, coverImage: img ?? draftBookCoverImage, updated: Date.now() });
       state.activeBookId = old.id;
     } else {
-      const nb = { ...defaultBook(), title, author, synopsis, coverColor: selectedCoverColor, coverImage: img || "", updated: Date.now() };
+      const nb = { ...defaultBook(), title, author, synopsis, coverColor: selectedCoverColor, coverImage: img || draftBookCoverImage || "", updated: Date.now() };
       state.books.unshift(nb);
       state.activeBookId = nb.id;
     }
@@ -2565,6 +2681,7 @@ function editNote(id=null, presetType="", presetId=""){
   selectedColor = n.color || SHEET_COLORS[0];
   draftAudioDataUrl = n.audio || "";
   draftAudioName = n.audioName || "";
+  draftNoteImage = n.image || "";
 
   openModal(`
     <button class="close" onclick="closeModal()">×</button>
@@ -2601,8 +2718,11 @@ function editNote(id=null, presetType="", presetId=""){
     <label>Цвет листочка</label>
     <div class="colorline">${SHEET_COLORS.map(c => `<button type="button" class="swatch ${selectedColor===c?"selected":""}" style="background:${c}" onclick="selectedColor='${c}';document.querySelectorAll('#modal .swatch').forEach(x=>x.classList.remove('selected'));this.classList.add('selected')"></button>`).join("")}</div>
     <label>Картинка на листочке</label>
-    <input id="nimage" type="file" accept="image/*">
-    ${n.image ? `<img src="${n.image}" style="max-height:120px;border-radius:8px;margin-top:8px">` : ""}
+    <div class="img-picker-row">
+      <input id="nimage" type="file" accept="image/*">
+      <button type="button" class="btn secondary sm" onclick="pasteNoteImageFromClipboard()">📋 Из буфера</button>
+    </div>
+    <div id="noteImagePreview">${renderNoteImagePreviewHtml()}</div>
     <div class="form-actions">
       ${id ? `<button class="btn danger" onclick="moveNote('${id}','trash')">В корзину</button>` : ""}
       <button class="btn secondary" onclick="closeModal()">Отмена</button>
@@ -2634,7 +2754,7 @@ function saveNote(id){
       stars: +document.getElementById("nstars").value,
       tags: document.getElementById("ntags").value.split(",").map(x => x.trim()).filter(Boolean),
       color: selectedColor,
-      image: img ?? old?.image ?? "",
+      image: img ?? draftNoteImage,
       audio: draftAudioDataUrl || "",
       audioName: draftAudioName || "",
       attachType,
