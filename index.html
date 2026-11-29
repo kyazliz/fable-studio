@@ -26,7 +26,6 @@ body.dark{
   --bg:#181613;--paper:#23201c;--ink:#e9dfd1;--muted:#9e9283;
   --line:#38322b;--shadow:0 14px 38px #00000055;
   --surface:#2a2621;--surface-soft:#312c26;--nav-bg:#24201c;
-  /* Лист остаётся бумажным, но мягко затемнённым для ночной работы */
   --sheet-bg:repeating-linear-gradient(0deg,transparent 0 31px,rgba(255,236,204,.035) 32px),radial-gradient(ellipse at 50% 0%,#4e453b 0%,#423a31 58%,#362f28 100%);
   --sheet-border:#5b5044;--sheet-ink:#efe5d6;--sheet-meta:#b4a592;
   --margin-bg:rgba(28,24,20,.28);--margin-line:#5e5245;
@@ -50,9 +49,19 @@ body.dark .top{background:#12100e;border-bottom:1px solid #2e2923}
 .sync-dot.ok{background:#7db388}.sync-dot.busy{background:#e2b458}.sync-dot.err{background:#d96b66}
 
 .wrap{max-width:1240px;margin:auto;padding:20px 18px 80px}
+body.writing-focus .wrap{max-width:none;padding:10px 14px 28px}
+body.writing-focus footer{display:none}
+
 .nav{display:flex;gap:8px;overflow:auto;padding-bottom:6px;margin-bottom:20px}
 .nav button{white-space:nowrap;border:1px solid var(--line);background:var(--nav-bg);color:var(--muted);border-radius:999px;padding:10px 15px;font-size:13px}
 .nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+body.chrome-collapsed .top,
+body.chrome-collapsed .nav{display:none}
+.floating-expand-bar{
+  position:fixed;top:10px;right:14px;z-index:25;display:none;gap:8px;align-items:center
+}
+body.chrome-collapsed .floating-expand-bar{display:flex}
 
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .eyebrow{font-size:10px;letter-spacing:.18em;color:var(--muted);font-weight:700}
@@ -104,10 +113,38 @@ body.dark .top{background:#12100e;border-bottom:1px solid #2e2923}
 .subnav button.active{background:#292621;border-color:#292621;color:#f5ead8}
 body.dark .subnav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
+/* --- СТУДИЯ ПИСЬМА: ЛЕВАЯ ПАНЕЛЬ + ПРАВАЯ МАШИНКА --- */
+.studio-top-strip{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:var(--paper);border:1px solid var(--line);border-radius:14px;
+  padding:9px 14px;margin-bottom:12px;box-shadow:var(--shadow)
+}
+.studio-split{
+  display:grid;grid-template-columns:310px minmax(0,1fr);gap:16px;align-items:start
+}
+.studio-sidebar{
+  background:var(--paper);border:1px solid var(--line);border-radius:16px;
+  padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;
+  position:sticky;top:76px;max-height:calc(100vh - 96px);overflow-y:auto
+}
+body.chrome-collapsed .studio-sidebar{top:14px;max-height:calc(100vh - 28px)}
+.side-block{border-top:1px solid var(--line);padding-top:10px}
+.side-block:first-child{border-top:0;padding-top:0}
+.side-title{font:700 11px/1.2 system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.side-note-item{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:8px 10px;margin-bottom:7px;cursor:pointer;transition:border-color .14s
+}
+.side-note-item:hover{border-color:var(--accent)}
+.side-note-item b{display:block;font:600 13px/1.3 Georgia,serif;color:var(--ink)}
+.side-note-item span{display:block;font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.studio-main{min-width:0}
+
 /* --- ГЛАВЫ КНИГИ --- */
 .chapter-strip{
   display:flex;align-items:center;gap:8px;overflow:auto;
-  padding:8px 10px;margin-bottom:12px;
+  padding:8px 10px;margin-bottom:10px;
   background:var(--paper);border:1px solid var(--line);border-radius:14px
 }
 .chapter-pill{
@@ -117,30 +154,30 @@ body.dark .subnav button.active{background:var(--accent);border-color:var(--acce
 .chapter-pill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
 .chapter-words{font-size:10px;opacity:.78}
 
-/* --- ПЕЧАТНАЯ МАШИНКА: ЛИСТ, ПОЛЯ И РУКОПИСНЫЕ ПОМЕТКИ --- */
-.typewriter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:16px}
-.tw-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* --- ПЕЧАТНАЯ МАШИНКА: ЛИСТ, ПОЛЯ И УТОПЛЕННЫЙ КОРПУС --- */
+.typewriter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:9px 14px;margin-bottom:10px}
+.tw-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 
-.machine-assembly{max-width:980px;margin:0 auto;position:relative;filter:drop-shadow(0 22px 24px rgba(30,22,15,.18))}
+.machine-assembly{max-width:1040px;margin:0 auto;position:relative;filter:drop-shadow(0 22px 24px rgba(30,22,15,.18))}
 .paper-sheet{
-  width:88%;height:480px;margin:0 auto -5px;position:relative;z-index:2;
+  width:92%;height:560px;margin:0 auto -5px;position:relative;z-index:2;
   background:repeating-linear-gradient(0deg,transparent 0 31px,rgba(117,99,75,.045) 32px),var(--sheet-bg);
   border:1px solid var(--sheet-border);border-bottom:0;border-radius:3px 3px 0 0;
-  padding:18px 26px 14px;box-shadow:0 -7px 22px #382b1b18,inset 0 0 28px #9b806018;
+  padding:16px 22px 12px;box-shadow:0 -7px 22px #382b1b18,inset 0 0 28px #9b806018;
   overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;
-  transition:background .25s,border-color .25s
+  transition:background .25s,border-color .25s,height .2s ease
 }
+body.chrome-collapsed .paper-sheet{height:640px}
 .paper-sheet:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(130,105,73,.035) 4px)}
 
-/* Подсветка листа: в дневном режиме мягкая, в тёмном — выразительный луч настольной лампы поверх затемнённого листа */
 .machine-beam{
   position:absolute;bottom:0;left:50%;transform:translateX(-50%);
-  width:96%;height:260px;
+  width:96%;height:270px;
   background:radial-gradient(ellipse at 50% 100%,rgba(255,232,168,.52),rgba(255,241,198,.18) 52%,transparent 82%);
   pointer-events:none;z-index:2;opacity:0;transition:opacity .25s
 }
 body.dark .machine-beam{
-  height:340px;
+  height:360px;
   background:radial-gradient(ellipse at 50% 100%,rgba(255,222,145,.34) 0%,rgba(255,208,120,.16) 45%,rgba(255,196,105,.05) 70%,transparent 88%);
 }
 .machine-assembly.lit .machine-beam{opacity:1}
@@ -152,18 +189,19 @@ body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,1
 
 .paper-workspace{
   position:relative;z-index:3;flex:1;min-height:0;
-  display:grid;grid-template-columns:1fr 228px;gap:14px;align-items:stretch;
+  display:grid;grid-template-columns:minmax(0,1fr) 224px;gap:14px;align-items:stretch;
   transition:grid-template-columns .2s ease
 }
-.paper-workspace.no-margins{grid-template-columns:1fr}
+.paper-workspace.no-margins{grid-template-columns:minmax(0,1fr)}
 .paper-workspace.no-margins .paper-margin-col{display:none}
 
+/* Единственный скролл текста внутри листа — без внутреннего скролла у самого textarea */
 .tw-upward-stack{
   min-width:0;min-height:0;display:flex;flex-direction:column-reverse;justify-content:flex-start;
-  gap:10px;overflow-y:auto;padding-right:4px
+  gap:10px;overflow-y:auto;overflow-x:hidden;padding-right:8px;scroll-behavior:auto
 }
 .tw-textarea{
-  width:100%;min-height:48px;border:0;background:transparent;
+  width:100%;min-height:52px;height:auto;overflow:hidden;border:0;background:transparent;
   font:18px/1.85 "Courier New",monospace;letter-spacing:.015em;color:var(--sheet-ink);
   padding:4px 0 2px;margin:0;resize:none;outline:none;flex-shrink:0
 }
@@ -244,7 +282,7 @@ body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,1
 
 .strike-pulse{position:absolute;bottom:0;left:50%;transform:translateX(-50%) scaleX(.5);width:68%;height:14px;background:radial-gradient(ellipse at 50% 100%,rgba(139,83,96,.28),rgba(255,224,140,.36) 55%,transparent 80%);opacity:0;pointer-events:none;z-index:3;transition:opacity .08s,transform .08s}
 .machine-assembly.striking .strike-pulse{opacity:1;transform:translateX(-50%) scaleX(1.04)}
-.roller-bail{position:relative;z-index:5;margin:0 auto -7px;width:93%;height:24px;background:linear-gradient(180deg,#eee9df 0%,#aaa398 18%,#625d56 48%,#37332e 55%,#9b9387 82%,#d1c9bd 100%);border:1px solid #514b43;border-radius:5px;box-shadow:0 4px 7px #0006,inset 0 1px 2px #fff9;display:flex;align-items:center;justify-content:space-between;padding:0 15px}
+.roller-bail{position:relative;z-index:5;margin:0 auto -7px;width:95%;height:24px;background:linear-gradient(180deg,#eee9df 0%,#aaa398 18%,#625d56 48%,#37332e 55%,#9b9387 82%,#d1c9bd 100%);border:1px solid #514b43;border-radius:5px;box-shadow:0 4px 7px #0006,inset 0 1px 2px #fff9;display:flex;align-items:center;justify-content:space-between;padding:0 15px}
 .bail-clip{width:25px;height:26px;margin-top:-3px;border-radius:4px;background:linear-gradient(135deg,#d4ccbf 0%,#91887b 48%,#50493f 100%);border:1px solid #39342e;box-shadow:0 2px 4px #0008,inset 0 1px 2px #ffffff38}
 .bail-label{font:800 8px/1 system-ui;letter-spacing:.2em;color:#e8dfd1;text-shadow:0 1px 2px #000}
 .feed-unit{position:relative;z-index:4;background:linear-gradient(180deg,#3b3732 0%,#211e1a 55%,#141210 100%);border:1px solid #514a40;border-radius:9px 9px 15px 15px;padding:12px 17px 14px;box-shadow:0 11px 22px #17120e55,inset 0 1px 0 #ffffff28}
@@ -257,9 +295,11 @@ body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,1
 body.dark .paper-cylinder{background:linear-gradient(180deg,#3d3730 0%,#63594e 15%,#786c5f 48%,#574e44 78%,#2f2a25 100%);border-color:#685d50}
 .paper-cylinder:before{content:"";position:absolute;inset:5px 12px;border-radius:999px;border-top:1px solid #72665377;border-bottom:1px solid #fff9}
 .paper-cylinder:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 18px,#8c806e12 19px,#fff5 20px,transparent 21px)}
-.machine-body{position:relative;z-index:5;margin-top:12px;padding:15px 20px 21px;color:#efe4d2;background:linear-gradient(180deg,#5a5146 0%,#38332d 10%,#292520 42%,#171512 100%);border:1px solid #5b5145;border-radius:17px 17px 27px 27px;box-shadow:0 22px 38px #1c171266,inset 0 1px 0 #ffffff38,inset 0 -5px 12px #0007;overflow:visible}
+
+/* Нижняя часть машинки утоплена вниз как на референсе */
+.machine-body{position:relative;z-index:5;margin-top:12px;padding:15px 20px 10px;color:#efe4d2;background:linear-gradient(180deg,#5a5146 0%,#38332d 10%,#292520 42%,#171512 100%);border:1px solid #5b5145;border-radius:17px 17px 27px 27px;box-shadow:0 22px 38px #1c171266,inset 0 1px 0 #ffffff38,inset 0 -5px 12px #0007;overflow:hidden;max-height:165px}
 .machine-body:before{content:"";position:absolute;top:5px;left:18px;right:18px;height:2px;border-radius:50%;background:linear-gradient(90deg,transparent,#c6b8a0aa,transparent)}
-.machine-front-plate{display:flex;justify-content:space-between;align-items:center;font:9px system-ui;letter-spacing:.22em;text-transform:uppercase;color:#c5b69e;margin-bottom:13px;padding:0 6px}
+.machine-front-plate{display:flex;justify-content:space-between;align-items:center;font:9px system-ui;letter-spacing:.22em;text-transform:uppercase;color:#c5b69e;margin-bottom:10px;padding:0 6px}
 .key-indicator{background:#100f0d;border:1px solid #655b4e;border-radius:6px;padding:4px 9px;font:10px "Courier New",monospace;color:#e9d8b9;box-shadow:inset 0 2px 5px #000a}
 .typebar-rack{height:82px;position:relative;margin:2px 3px 9px;border:1px solid #62594d;border-bottom-color:#171512;border-radius:9px 9px 4px 4px;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#8d8170 0%,#51483d 38%,#29241f 78%),linear-gradient(#62584b,#211e19);box-shadow:inset 0 5px 12px #080706aa,inset 0 1px 2px #fff5,0 2px 3px #0008}
 .typebar-rack:before{content:"";position:absolute;left:5%;right:5%;top:9px;height:7px;border-radius:50%;background:linear-gradient(180deg,#d4c8b5,#6b6257 45%,#211e1a);box-shadow:0 3px 5px #0009}
@@ -357,11 +397,17 @@ label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin:12p
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#292621;color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;z-index:50;box-shadow:var(--shadow);display:none}
 footer{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
 
+@media(max-width:880px){
+  .studio-split{grid-template-columns:1fr}
+  .studio-sidebar{position:static;max-height:none}
+}
+
 @media(max-width:740px){
   .tagline{display:none}
   .head h1{font-size:26px}
   .grid,.book-grid{grid-template-columns:1fr}
   .paper-sheet{width:96%;padding:14px 12px 12px;height:440px}
+  body.chrome-collapsed .paper-sheet{height:510px}
   .roller-bail{width:97%}
   .paper-workspace{grid-template-columns:1fr;grid-template-rows:1fr auto}
   .paper-workspace.no-margins{grid-template-rows:1fr}
@@ -380,6 +426,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
 </style>
 </head>
 <body>
+<div class="floating-expand-bar" id="floatingExpandBar">
+  <button class="btn secondary sm" onclick="toggleChromeCollapsed()">▾ Развернуть панель</button>
+</div>
+
 <header class="top">
   <div class="logo">fable.<small>WRITER'S STUDIO & LIBRARY</small></div>
   <div class="topright">
@@ -396,6 +446,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
 <main class="wrap">
   <nav class="nav" id="nav">
     <button data-page="books" class="active">📚 Книги</button>
+    <button data-page="writing">✍ Письмо</button>
     <button data-page="inbox">📄 Листочки</button>
     <button data-page="sort">↔ Разобрать</button>
     <button data-page="library">🗂 Архив идей</button>
@@ -585,6 +636,7 @@ function load(){
         focusHighlight: true,
         showMargins: true,
         darkMode: false,
+        chromeCollapsed: false,
         updated: Date.now()
       });
     }
@@ -630,13 +682,14 @@ function normalizeState(s){
     focusHighlight: s.focusHighlight !== undefined ? !!s.focusHighlight : true,
     showMargins: s.showMargins !== undefined ? !!s.showMargins : true,
     darkMode: s.darkMode !== undefined ? !!s.darkMode : false,
+    chromeCollapsed: s.chromeCollapsed !== undefined ? !!s.chromeCollapsed : false,
     updated: s.updated || 0
   };
 }
 
 let state = load();
 let page = "books";
-let bookTab = "write";
+let bookTab = "notes";
 let filter = "Все";
 let sortIndex = 0;
 let selectedColor = SHEET_COLORS[0];
@@ -668,6 +721,9 @@ function activeChapter(b){
 function applyTheme(){
   const dark = !!state.darkMode;
   document.body.classList.toggle("dark", dark);
+  document.body.classList.toggle("writing-focus", page === "writing");
+  document.body.classList.toggle("chrome-collapsed", !!state.chromeCollapsed && page === "writing");
+
   const btn = document.getElementById("themeBtn");
   if (btn) btn.textContent = dark ? "☾ Ночь" : "☀ День";
   const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -679,6 +735,13 @@ function toggleDarkTheme(){
   applyTheme();
   save();
   if (page === "settings") render();
+}
+
+function toggleChromeCollapsed(){
+  state.chromeCollapsed = !state.chromeCollapsed;
+  applyTheme();
+  save();
+  if (page === "writing") render();
 }
 
 function toggleMargins(){
@@ -861,6 +924,7 @@ function mergeStates(local, remote){
     focusHighlight: useRemote ? remote.focusHighlight : local.focusHighlight,
     showMargins: useRemote ? remote.showMargins : local.showMargins,
     darkMode: local.darkMode,
+    chromeCollapsed: local.chromeCollapsed,
     updated: Math.max(local.updated || 0, remote.updated || 0, Date.now())
   });
 }
@@ -989,6 +1053,7 @@ function render(){
   const root = document.getElementById("app");
 
   if (page === "books") renderBooks(root);
+  else if (page === "writing") renderWritingStudio(root);
   else if (page === "inbox") {
     const items = state.notes.filter(n => n.status === "inbox");
     root.innerHTML = heading("СВЕЖИЕ ИДЕИ", "Листочки", `${items.length} листочков в стопке. Записывай на лету, а потом прикрепи к книге или разбери.`) +
@@ -1025,12 +1090,77 @@ function render(){
   else renderSettings(root);
 }
 
+// --- ОТДЕЛЬНЫЙ РЕЖИМ ПИСЬМА: ПАНЕЛЬ СЛЕВА + МАШИНКА СПРАВА ---
+function renderWritingStudio(root){
+  const b = activeBook();
+  activeChapter(b);
+  const bookNotes = state.notes.filter(n => n.status !== "trash" && n.attachId === b.id);
+  const collapsed = !!state.chromeCollapsed;
+
+  root.innerHTML = `
+    <div class="studio-top-strip">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <button class="btn ghost sm" onclick="toggleChromeCollapsed()">
+          ${collapsed ? "▾ Развернуть панель" : "▴ Свернуть шапку"}
+        </button>
+        <strong style="font:18px Georgia,serif">${esc(b.title)}</strong>
+        <span class="sub" style="margin:0">· ${totalBookWords(b)} сл. всего</span>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        <button class="btn ghost sm" onclick="exportBook('${b.id}', 'md')">⬇ .MD</button>
+        <button class="btn ghost sm" onclick="exportBook('${b.id}', 'doc')">⬇ .DOC</button>
+      </div>
+    </div>
+
+    <div class="studio-split">
+      <aside class="studio-sidebar">
+        <div class="side-block">
+          <div class="side-title"><span>Книга в работе</span></div>
+          <select onchange="selectBook(this.value)">
+            ${state.books.map(bk => `<option value="${bk.id}" ${bk.id===b.id?"selected":""}>${esc(bk.title)}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="side-block">
+          <div class="side-title">
+            <span>Заметки к книге (${bookNotes.length})</span>
+            <button type="button" class="btn secondary sm" style="padding:3px 8px;font-size:11px" onclick="editNote(null,'book','${b.id}')">＋</button>
+          </div>
+          ${bookNotes.length
+            ? bookNotes.slice(0, 8).map(n => `
+              <div class="side-note-item" onclick="editNote('${n.id}')">
+                <b>${esc(n.title || "Листочек")}</b>
+                <span>${esc(n.body || n.tag || "Без текста")}</span>
+              </div>
+            `).join("")
+            : `<div class="sub" style="margin:0">Прикрепи листочек к книге, чтобы держать его под рукой при письме.</div>`
+          }
+        </div>
+
+        <div class="side-block">
+          <div class="side-title"><span>Персонажи и мир</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn ghost sm" onclick="page='books';bookTab='characters';render()">🧑 Персонажи (${b.characters.length})</button>
+            <button type="button" class="btn ghost sm" onclick="page='books';bookTab='locations';render()">🗺 Локации (${b.locations.length})</button>
+            <button type="button" class="btn ghost sm" onclick="page='books';bookTab='world';render()">🌍 Мир (${b.world.length})</button>
+            <button type="button" class="btn ghost sm" onclick="page='books';bookTab='timeline';render()">⏳ Таймлайн (${b.timeline.length})</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="studio-main" id="writingMachineHost"></div>
+    </div>
+  `;
+
+  renderTypewriter(document.getElementById("writingMachineHost"), b);
+}
+
 function renderBooks(root){
   const b = activeBook();
   root.innerHTML = heading(
     "ТВОИ КНИГИ",
     "Книги и миры",
-    "Выбери книгу, пиши главы на печатной машинке и строй параллельные сюжетные линии.",
+    "Выбери книгу, перейди в режим «Письмо» для работы с рукописью и строй параллельные сюжетные линии.",
     `<button class="btn" onclick="editBook()">＋ Новая книга</button>`
   ) +
   `<div class="book-grid" style="margin-bottom:24px">${state.books.map(bk => {
@@ -1051,6 +1181,7 @@ function renderBooks(root){
         <p class="book-synopsis">${esc(bk.synopsis || "Описание книги ещё не добавлено.")}</p>
         <div class="book-actions">
           <button class="btn sm ${isSel ? "green" : ""}" onclick="selectBook('${bk.id}')">${isSel ? "✓ Открыта" : "Открыть"}</button>
+          <button class="btn sm" onclick="selectBook('${bk.id}');page='writing';render()">✍ Писать</button>
           <button class="btn secondary sm" onclick="editBook('${bk.id}')">Обложка и инфо</button>
           <button class="btn ghost sm" onclick="exportBook('${bk.id}', 'md')" title="Экспорт в Markdown">⬇ .MD</button>
           <button class="btn ghost sm" onclick="exportBook('${bk.id}', 'doc')" title="Экспорт в Word (.doc)">⬇ .DOC</button>
@@ -1068,12 +1199,13 @@ function selectBook(id){
   state.activeBookId = id;
   linkingFromId = null;
   save();
-  render();
+  if (page !== "writing") render();
 }
 
 function renderBookWorkspace(container, b){
   if (!container || !b) return;
   const bookNotes = state.notes.filter(n => n.status !== "trash" && n.attachId === b.id);
+  if (bookTab === "write") bookTab = "notes";
 
   container.innerHTML = `
     <div class="book-bar">
@@ -1082,13 +1214,13 @@ function renderBookWorkspace(container, b){
         <strong style="font:22px Georgia,serif">${esc(b.title)}</strong>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm" onclick="page='writing';render()">✍ Открыть в режиме письма</button>
         <button class="btn ghost sm" onclick="exportBook('${b.id}', 'md')">⬇ Экспорт .MD</button>
         <button class="btn ghost sm" onclick="exportBook('${b.id}', 'doc')">⬇ Экспорт Word (.DOC)</button>
         <button class="btn secondary sm" onclick="editNote(null, 'book', '${b.id}')">＋ Листочек к книге</button>
       </div>
     </div>
     <div class="subnav" id="bookSubnav">
-      <button data-btab="write" class="${bookTab==="write"?"active":""}">⌨ Печатная машинка</button>
       <button data-btab="notes" class="${bookTab==="notes"?"active":""}">📄 Заметки (${bookNotes.length})</button>
       <button data-btab="characters" class="${bookTab==="characters"?"active":""}">🧑 Персонажи (${b.characters.length})</button>
       <button data-btab="locations" class="${bookTab==="locations"?"active":""}">🗺 Локации (${b.locations.length})</button>
@@ -1107,8 +1239,7 @@ function renderBookWorkspace(container, b){
   });
 
   const bodyEl = document.getElementById("bookTabContent");
-  if (bookTab === "write") renderTypewriter(bodyEl, b);
-  else if (bookTab === "notes") {
+  if (bookTab === "notes") {
     bodyEl.innerHTML = `<div style="margin-bottom:14px"><button class="btn sm" onclick="editNote(null, 'book', '${b.id}')">＋ Прикрепить листочек к книге</button></div>` +
       (bookNotes.length
         ? `<div class="grid">${bookNotes.map(sheetCard).join("")}</div>`
@@ -1323,12 +1454,12 @@ function renderTypewriter(container, b){
         <div class="strike-pulse"></div>
         <div class="tw-footer-meta">
           <span id="twStats">${countWords(ch.text)} слов · ${(ch.text || "").length} знаков</span>
-          <span>${marginsOn ? "Выдели текст и нажми «✎ Пометка на поле»" : "Поля скрыты · автосохранение"}</span>
+          <span>${marginsOn ? "Поля открыты · выдели текст для пометки" : "Поля скрыты · автосохранение"}</span>
         </div>
 
         <div class="paper-workspace ${marginsOn ? "" : "no-margins"}" id="paperWorkspace">
           <div class="tw-upward-stack" id="twUpwardStack">
-            <textarea class="tw-textarea" id="twText" placeholder="Печатай здесь — текст пойдёт прямо от скоб вверх…" spellcheck="true">${esc(ch.text || "")}</textarea>
+            <textarea class="tw-textarea" id="twText" placeholder="Печатай или вставь текст здесь…" spellcheck="true">${esc(ch.text || "")}</textarea>
             <input class="tw-chapter-title" id="twChapter" value="${esc(ch.title ?? "Глава 1")}" placeholder="Название главы или сцены…">
           </div>
 
@@ -1474,7 +1605,7 @@ function renderTypewriter(container, b){
 
   function autoGrowTextarea(){
     ta.style.height = "auto";
-    ta.style.height = Math.max(48, ta.scrollHeight) + "px";
+    ta.style.height = Math.max(52, ta.scrollHeight) + "px";
   }
 
   function updateStats(){
@@ -1485,12 +1616,9 @@ function renderTypewriter(container, b){
     if (activePill) activePill.textContent = `${words} сл.`;
   }
 
-  function keepStrikeLineVisible(){
-    autoGrowTextarea();
-    if (stack) stack.scrollTop = stack.scrollHeight;
-  }
-
-  function persistManuscript(){
+  let saveDebounce = null;
+  function persistManuscript(followBottom=false){
+    const prevTop = stack ? stack.scrollTop : 0;
     ch.title = chapterInput.value;
     ch.text = ta.value;
     if (b.chapters[0]?.id === ch.id) {
@@ -1498,13 +1626,23 @@ function renderTypewriter(container, b){
       b.manuscript = ch.text;
     }
     b.updated = Date.now();
-    save();
     updateStats();
-    keepStrikeLineVisible();
+    autoGrowTextarea();
+
+    if (stack) {
+      if (followBottom) {
+        stack.scrollTop = stack.scrollHeight;
+      } else {
+        stack.scrollTop = prevTop;
+      }
+    }
+
+    clearTimeout(saveDebounce);
+    saveDebounce = setTimeout(() => save(), 220);
   }
 
   chapterInput.addEventListener("input", () => {
-    persistManuscript();
+    persistManuscript(false);
     const idx = b.chapters.findIndex(c => c.id === ch.id);
     const activeLabel = container.querySelector(".chapter-pill.active span:first-child");
     if (activeLabel && idx >= 0) activeLabel.textContent = `${idx + 1}. ${ch.title || "Без названия"}`;
@@ -1526,10 +1664,15 @@ function renderTypewriter(container, b){
   });
   const spaceKey = container.querySelector(".t-space");
   if (spaceKey) spaceKey.addEventListener("click", () => insertFromPhysicalKey("SPACE"));
-  ta.addEventListener("input", persistManuscript);
+
+  ta.addEventListener("input", () => {
+    const atBottom = stack ? (stack.scrollHeight - stack.scrollTop - stack.clientHeight < 28) : false;
+    persistManuscript(atBottom);
+  });
 
   updateStats();
-  requestAnimationFrame(keepStrikeLineVisible);
+  autoGrowTextarea();
+  if (stack) stack.scrollTop = stack.scrollHeight;
 }
 
 function toggleFocusHighlight(){
