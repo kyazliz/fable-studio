@@ -77,6 +77,7 @@ body.chrome-collapsed .floating-expand-bar{display:flex}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.lore-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:16px}
 
 .sheet{
   position:relative;border-radius:12px 12px 14px 4px;
@@ -154,7 +155,7 @@ body.chrome-collapsed .studio-sidebar{top:14px;max-height:calc(100vh - 28px)}
 .chapter-pill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
 .chapter-words{font-size:10px;opacity:.78}
 
-/* --- ПЕЧАТНАЯ МАШИНКА: ЛИСТ, ПОЛЯ И УТОПЛЕННЫЙ КОРПУС --- */
+/* --- ПЕЧАТНАЯ МАШИНКА --- */
 .typewriter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:9px 14px;margin-bottom:10px}
 .tw-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 
@@ -195,7 +196,6 @@ body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,1
 .paper-workspace.no-margins{grid-template-columns:minmax(0,1fr)}
 .paper-workspace.no-margins .paper-margin-col{display:none}
 
-/* Единственный скролл текста внутри листа — без внутреннего скролла у самого textarea */
 .tw-upward-stack{
   min-width:0;min-height:0;display:flex;flex-direction:column-reverse;justify-content:flex-start;
   gap:10px;overflow-y:auto;overflow-x:hidden;padding-right:8px;scroll-behavior:auto
@@ -211,7 +211,7 @@ body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,1
   font:22px/1.3 Georgia,serif;color:var(--sheet-ink);padding:0 0 8px;border-radius:0;flex-shrink:0
 }
 
-/* Поле листа с рукописными пометками рецензирования */
+/* Поле листа с рукописными пометками */
 .paper-margin-col{
   border-left:1.5px dashed var(--margin-line);
   background:var(--margin-bg);
@@ -296,7 +296,6 @@ body.dark .paper-cylinder{background:linear-gradient(180deg,#3d3730 0%,#63594e 1
 .paper-cylinder:before{content:"";position:absolute;inset:5px 12px;border-radius:999px;border-top:1px solid #72665377;border-bottom:1px solid #fff9}
 .paper-cylinder:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 18px,#8c806e12 19px,#fff5 20px,transparent 21px)}
 
-/* Нижняя часть машинки утоплена вниз как на референсе */
 .machine-body{position:relative;z-index:5;margin-top:12px;padding:15px 20px 10px;color:#efe4d2;background:linear-gradient(180deg,#5a5146 0%,#38332d 10%,#292520 42%,#171512 100%);border:1px solid #5b5145;border-radius:17px 17px 27px 27px;box-shadow:0 22px 38px #1c171266,inset 0 1px 0 #ffffff38,inset 0 -5px 12px #0007;overflow:hidden;max-height:165px}
 .machine-body:before{content:"";position:absolute;top:5px;left:18px;right:18px;height:2px;border-radius:50%;background:linear-gradient(90deg,transparent,#c6b8a0aa,transparent)}
 .machine-front-plate{display:flex;justify-content:space-between;align-items:center;font:9px system-ui;letter-spacing:.22em;text-transform:uppercase;color:#c5b69e;margin-bottom:10px;padding:0 6px}
@@ -320,7 +319,7 @@ body.dark .paper-cylinder{background:linear-gradient(180deg,#3d3730 0%,#63594e 1
 .machine-assembly.carriage-return .paper-sheet{animation:carriageReturn .34s ease-out}
 @keyframes carriageReturn{0%{transform:translateX(-5px)}35%{transform:translateX(5px)}100%{transform:translateX(0)}}
 
-/* --- ТАЙМЛАЙН С ПАРАЛЛЕЛЬНЫМИ ЛИНИЯМИ И СВЯЗЯМИ --- */
+/* --- ТАЙМЛАЙН --- */
 .tl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .tl-canvas-wrap{padding:22px 18px 26px;min-height:300px;background:radial-gradient(ellipse at 10% 0%,var(--surface) 0%,transparent 55%),var(--bg);border:1px solid var(--line);border-radius:18px;position:relative;overflow:auto;box-shadow:var(--shadow)}
 .tl-board{position:relative;min-width:max-content;padding:12px 10px 18px}
@@ -343,15 +342,59 @@ body.dark .paper-cylinder{background:linear-gradient(180deg,#3d3730 0%,#63594e 1
 .tl-node-actions .btn{font-size:10px!important}
 .tl-empty-lane{grid-column:1/-1;color:var(--muted);font:italic 12px Georgia,serif;padding:12px 0;position:relative;z-index:1}
 
-.entry-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
-.entry-card h3{font:20px Georgia,serif;margin:0}
-.entry-card p{font-size:13px;line-height:1.55;margin:0;white-space:pre-wrap;color:var(--ink)}
+/* --- КАРТОЧКИ ПЕРСОНАЖЕЙ / ЛОКАЦИЙ / МИРА (СХЕМА: ТЕКСТ + ФОТО СБОКУ + ЛИНИЯ МУДБОРДОВ ВНИЗУ) --- */
+.entry-card{
+  background:var(--paper);border:1px solid var(--line);border-radius:16px;
+  padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px
+}
+.entry-main{
+  display:flex;align-items:stretch;justify-content:space-between;gap:14px
+}
+.entry-main.photo-left{flex-direction:row-reverse}
+.entry-info{
+  flex:1;min-width:0;display:flex;flex-direction:column;gap:8px
+}
+.entry-info-head{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap
+}
+.entry-card h3{font:21px/1.25 Georgia,serif;margin:0;overflow-wrap:anywhere}
+.entry-card p{font-size:13px;line-height:1.55;margin:0;white-space:pre-wrap;color:var(--ink);overflow-wrap:anywhere}
 .entry-badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--surface-soft);color:var(--ink);font-weight:600}
-.lore-cover{width:100%;height:190px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+.lore-portrait{
+  width:132px;min-height:164px;max-height:210px;flex-shrink:0;
+  object-fit:cover;border-radius:11px;border:1px solid var(--line);
+  cursor:pointer;box-shadow:0 4px 12px #00000016;transition:transform .16s
+}
+.lore-portrait:hover{transform:scale(1.02)}
+
+.moodboard-strip-wrap{
+  border-top:1px solid var(--line);
+  padding-top:10px;
+  display:flex;flex-direction:column;gap:6px
+}
 .moodboard-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.moodboard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.moodboard-grid img{width:100%;height:66px;object-fit:cover;border-radius:7px;border:1px solid #00000014;cursor:pointer;transition:transform .14s}
-.moodboard-grid img:hover{transform:scale(1.03)}
+.moodboard-strip{
+  display:flex;align-items:center;gap:6px
+}
+.mb-arrow{
+  width:24px;height:62px;flex-shrink:0;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);border-radius:8px;
+  font:700 14px/1 system-ui;display:flex;align-items:center;justify-content:center;
+  padding:0;transition:border-color .15s,background .15s
+}
+.mb-arrow:hover{border-color:var(--accent);background:var(--surface-soft)}
+.moodboard-track{
+  flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;
+  scrollbar-width:none;padding:2px 0
+}
+.moodboard-track::-webkit-scrollbar{display:none}
+.moodboard-track img{
+  width:84px;height:62px;flex-shrink:0;object-fit:cover;
+  border-radius:8px;border:1px solid var(--line);cursor:pointer;
+  transition:transform .14s,border-color .14s
+}
+.moodboard-track img:hover{transform:translateY(-2px);border-color:var(--accent)}
+
 .moodboard-edit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-top:8px}
 .moodboard-thumb-wrap{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1}
 .moodboard-thumb-wrap img{width:100%;height:100%;object-fit:cover;display:block}
@@ -405,7 +448,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
 @media(max-width:740px){
   .tagline{display:none}
   .head h1{font-size:26px}
-  .grid,.book-grid{grid-template-columns:1fr}
+  .grid,.book-grid,.lore-cards-grid{grid-template-columns:1fr}
+  .lore-portrait{width:106px;min-height:136px}
   .paper-sheet{width:96%;padding:14px 12px 12px;height:440px}
   body.chrome-collapsed .paper-sheet{height:510px}
   .roller-bail{width:97%}
@@ -613,6 +657,7 @@ function normalizeLoreList(arr){
   return Array.isArray(arr) ? arr.map(item => ({
     ...item,
     image: item.image || "",
+    photoSide: item.photoSide === "left" ? "left" : "right",
     moodboard: Array.isArray(item.moodboard) ? item.moodboard : []
   })) : [];
 }
@@ -701,6 +746,7 @@ let syncTimer = null;
 let isSyncing = false;
 
 let draftLoreImage = "";
+let draftLorePhotoSide = "right";
 let draftLoreMoodboard = [];
 let pendingSelection = { quote: "", start: null, end: null };
 
@@ -1090,7 +1136,7 @@ function render(){
   else renderSettings(root);
 }
 
-// --- ОТДЕЛЬНЫЙ РЕЖИМ ПИСЬМА: ПАНЕЛЬ СЛЕВА + МАШИНКА СПРАВА ---
+// --- ОТДЕЛЬНЫЙ РЕЖИМ ПИСЬМА ---
 function renderWritingStudio(root){
   const b = activeBook();
   activeChapter(b);
@@ -1938,7 +1984,7 @@ function deleteTimelineEvent(id){
   save(); render();
 }
 
-// --- ПЕРСОНАЖИ / ЛОКАЦИИ / МИР ---
+// --- ПЕРСОНАЖИ / ЛОКАЦИИ / МИР (СХЕМА: ТЕКСТ + ФОТО СБОКУ + ЛИНИЯ МУДБОРДОВ ВНИЗУ) ---
 const LORE_META = {
   characters: {
     title: "Персонажи",
@@ -1969,31 +2015,49 @@ const LORE_META = {
   }
 };
 
+function scrollMoodboardStrip(trackId, dir){
+  const el = document.getElementById(trackId);
+  if (!el) return;
+  el.scrollBy({ left: dir * 190, behavior: "smooth" });
+}
+
 function renderLoreTab(container, b, kind){
   const meta = LORE_META[kind];
   const list = b[kind] || [];
   container.innerHTML = `
     <div style="margin-bottom:14px"><button class="btn sm" onclick="editLoreItem('${kind}')">${meta.addBtn}</button></div>
     ${list.length
-      ? `<div class="grid">${list.map(item => {
+      ? `<div class="lore-cards-grid">${list.map(item => {
           const linkedNotes = state.notes.filter(n => n.status !== "trash" && n.attachId === item.id);
           const moodboard = Array.isArray(item.moodboard) ? item.moodboard : [];
+          const trackId = "mb-track-" + item.id;
+          const isLeft = item.photoSide === "left";
           return `<div class="entry-card">
-            ${item.image ? `<img class="lore-cover" src="${item.image}" alt="${esc(item.name)}" onclick="viewPhoto('${item.image}', '${esc(item.name)}')">` : ""}
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-              <h3>${esc(item.name)}</h3>
-              ${item.extra ? `<span class="entry-badge">${esc(item.extra)}</span>` : ""}
+            <div class="entry-main ${isLeft ? "photo-left" : ""}">
+              <div class="entry-info">
+                <div class="entry-info-head">
+                  <h3>${esc(item.name)}</h3>
+                  ${item.extra ? `<span class="entry-badge">${esc(item.extra)}</span>` : ""}
+                </div>
+                ${item.desc ? `<p>${esc(item.desc)}</p>` : `<p style="color:var(--muted);font-style:italic">Описание пока не добавлено.</p>`}
+                ${linkedNotes.length ? `<div class="chips">${linkedNotes.map(n => `<span class="chip link" onclick="editNote('${n.id}')">📄 ${esc(n.title)}</span>`).join("")}</div>` : ""}
+              </div>
+              ${item.image ? `<img class="lore-portrait" src="${item.image}" alt="${esc(item.name)}" onclick="viewPhoto('${item.image}', '${esc(item.name)}')">` : ""}
             </div>
-            ${item.desc ? `<p>${esc(item.desc)}</p>` : ""}
+
             ${moodboard.length ? `
-              <div>
-                <div class="moodboard-label" style="margin-bottom:6px">Мудборд (${moodboard.length})</div>
-                <div class="moodboard-grid">
-                  ${moodboard.map((imgSrc, idx) => `<img src="${imgSrc}" alt="${esc(item.name)} · вайб ${idx + 1}" onclick="viewPhoto('${imgSrc}', '${esc(item.name)} · мудборд #${idx + 1}')">`).join("")}
+              <div class="moodboard-strip-wrap">
+                <div class="moodboard-label">Мудборд (${moodboard.length})</div>
+                <div class="moodboard-strip">
+                  <button type="button" class="mb-arrow" aria-label="Прокрутить мудборд влево" onclick="scrollMoodboardStrip('${trackId}', -1)">&lt;</button>
+                  <div class="moodboard-track" id="${trackId}">
+                    ${moodboard.map((imgSrc, idx) => `<img src="${imgSrc}" alt="${esc(item.name)} · вайб ${idx + 1}" onclick="viewPhoto('${imgSrc}', '${esc(item.name)} · мудборд #${idx + 1}')">`).join("")}
+                  </div>
+                  <button type="button" class="mb-arrow" aria-label="Прокрутить мудборд вправо" onclick="scrollMoodboardStrip('${trackId}', 1)">&gt;</button>
                 </div>
               </div>
             ` : ""}
-            ${linkedNotes.length ? `<div class="chips">${linkedNotes.map(n => `<span class="chip link" onclick="editNote('${n.id}')">📄 ${esc(n.title)}</span>`).join("")}</div>` : ""}
+
             <div class="form-actions" style="margin-top:auto">
               <button class="btn ghost sm" onclick="editNote(null, '${kind.slice(0,-1)}', '${item.id}')">＋ Листочек</button>
               <button class="btn secondary sm" onclick="editLoreItem('${kind}', '${item.id}')">Изменить</button>
@@ -2033,12 +2097,35 @@ function clearLoreImage(){
   if (inp) inp.value = "";
 }
 
+function renderLoreImagePreviewHtml(){
+  if (!draftLoreImage) return "";
+  return `
+    <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap">
+      <img src="${draftLoreImage}" style="width:76px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn sm ${draftLorePhotoSide==="right"?"":"secondary"}" onclick="setDraftPhotoSide('right')">Фото справа</button>
+          <button type="button" class="btn sm ${draftLorePhotoSide==="left"?"":"secondary"}" onclick="setDraftPhotoSide('left')">Фото слева</button>
+        </div>
+        <button type="button" class="btn ghost sm" onclick="clearLoreImage()">Убрать картинку</button>
+      </div>
+    </div>
+  `;
+}
+
+function setDraftPhotoSide(side){
+  draftLorePhotoSide = side === "left" ? "left" : "right";
+  const prev = document.getElementById("loreImagePreview");
+  if (prev) prev.innerHTML = renderLoreImagePreviewHtml();
+}
+
 function editLoreItem(kind, id=null){
   const b = activeBook();
   const meta = LORE_META[kind];
-  const item = id ? (b[kind] || []).find(x => x.id === id) : { name:"", extra:"", desc:"", image:"", moodboard:[] };
+  const item = id ? (b[kind] || []).find(x => x.id === id) : { name:"", extra:"", desc:"", image:"", photoSide:"right", moodboard:[] };
 
   draftLoreImage = item.image || "";
+  draftLorePhotoSide = item.photoSide === "left" ? "left" : "right";
   draftLoreMoodboard = Array.isArray(item.moodboard) ? [...item.moodboard] : [];
 
   openModal(`
@@ -2053,14 +2140,7 @@ function editLoreItem(kind, id=null){
 
     <label>${meta.imageLbl}</label>
     <input id="loreImageInput" type="file" accept="image/*">
-    <div id="loreImagePreview">
-      ${draftLoreImage ? `
-        <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
-          <img src="${draftLoreImage}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">
-          <button type="button" class="btn ghost sm" onclick="clearLoreImage()">Убрать картинку</button>
-        </div>
-      ` : ""}
-    </div>
+    <div id="loreImagePreview">${renderLoreImagePreviewHtml()}</div>
 
     <label>${meta.moodboardLbl}</label>
     <input id="loreMoodboardInput" type="file" accept="image/*" multiple>
@@ -2079,12 +2159,7 @@ function editLoreItem(kind, id=null){
     if (!f) return;
     compressImage(f, 700, 0.8, compressed => {
       draftLoreImage = compressed;
-      document.getElementById("loreImagePreview").innerHTML = `
-        <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
-          <img src="${draftLoreImage}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">
-          <button type="button" class="btn ghost sm" onclick="clearLoreImage()">Убрать картинку</button>
-        </div>
-      `;
+      document.getElementById("loreImagePreview").innerHTML = renderLoreImagePreviewHtml();
     });
   });
 
@@ -2108,7 +2183,11 @@ function saveLoreItem(kind, id){
   if (!name) return toast("Укажи название");
   const extra = document.getElementById("loreExtra").value.trim();
   const desc = document.getElementById("loreDesc").value;
-  const mediaFields = { image: draftLoreImage, moodboard: [...draftLoreMoodboard] };
+  const mediaFields = {
+    image: draftLoreImage,
+    photoSide: draftLorePhotoSide,
+    moodboard: [...draftLoreMoodboard]
+  };
 
   b[kind] = b[kind] || [];
   if (id) {
