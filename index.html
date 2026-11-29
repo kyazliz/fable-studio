@@ -8,18 +8,38 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>FABLE — студия писателя</title>
 <link id="pwa-manifest" rel="manifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f3eee5;--paper:#fffaf1;--ink:#332d27;--muted:#81766a;
   --accent:#8b5360;--line:#e3d9ca;--shadow:0 12px 35px #382b1b12;
+  --surface:#fffdf8;--surface-soft:#eee5d7;--nav-bg:#fff9ef;
+  --sheet-bg:radial-gradient(ellipse at 50% 0%,#fffefa 0%,#fffdf7 55%,#f0e5d3 100%);
+  --sheet-border:#d6c9b5;--sheet-ink:#302b25;--sheet-meta:#877967;
+  --margin-bg:rgba(235,223,204,.38);--margin-line:#ccbba3;
+  --note-paper:#fff6df;--note-ink:#4c2c38;--note-border:#cbb493;
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif
 }
+body.dark{
+  --bg:#181613;--paper:#23201c;--ink:#e9dfd1;--muted:#9e9283;
+  --line:#38322b;--shadow:0 14px 38px #00000055;
+  --surface:#2a2621;--surface-soft:#312c26;--nav-bg:#24201c;
+  /* Лист остаётся бумажным, но мягко затемнённым для ночной работы */
+  --sheet-bg:repeating-linear-gradient(0deg,transparent 0 31px,rgba(255,236,204,.035) 32px),radial-gradient(ellipse at 50% 0%,#4e453b 0%,#423a31 58%,#362f28 100%);
+  --sheet-border:#5b5044;--sheet-ink:#efe5d6;--sheet-meta:#b4a592;
+  --margin-bg:rgba(28,24,20,.28);--margin-line:#5e5245;
+  --note-paper:#3c342b;--note-ink:#f2d6c9;--note-border:#6a5b4a;
+}
+
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink)}
+body{margin:0;background:var(--bg);color:var(--ink);transition:background .25s,color .25s}
 button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 
-.top{background:#292621;color:#f5ead8;padding:15px max(18px,calc((100vw - 1240px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:15;box-shadow:0 4px 18px #0002}
+.top{background:#292621;color:#f5ead8;padding:15px max(18px,calc((100vw - 1240px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:15;box-shadow:0 4px 18px #0003}
+body.dark .top{background:#12100e;border-bottom:1px solid #2e2923}
 .logo{font-family:Georgia,serif;font-size:26px;letter-spacing:.04em;line-height:1.05}
 .logo small{display:block;font:10px system-ui;letter-spacing:.2em;color:#cbb99d;margin-top:2px}
 .topright{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -31,7 +51,7 @@ button{cursor:pointer}
 
 .wrap{max-width:1240px;margin:auto;padding:20px 18px 80px}
 .nav{display:flex;gap:8px;overflow:auto;padding-bottom:6px;margin-bottom:20px}
-.nav button{white-space:nowrap;border:1px solid var(--line);background:#fff9ef;color:#5f554b;border-radius:999px;padding:10px 15px;font-size:13px}
+.nav button{white-space:nowrap;border:1px solid var(--line);background:var(--nav-bg);color:var(--muted);border-radius:999px;padding:10px 15px;font-size:13px}
 .nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px;flex-wrap:wrap}
@@ -40,10 +60,10 @@ button{cursor:pointer}
 .sub{color:var(--muted);font-size:13px;margin-top:5px}
 
 .btn{border:0;border-radius:12px;padding:10px 15px;background:var(--accent);color:#fff;font-weight:650;font-size:13px;box-shadow:0 4px 12px #8b536025;display:inline-flex;align-items:center;gap:6px}
-.btn.secondary{background:#e9dfd1;color:#51463b;box-shadow:none}
+.btn.secondary{background:var(--surface-soft);color:var(--ink);box-shadow:none}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);box-shadow:none}
-.btn.danger{background:#a95854}
-.btn.green{background:#64816b}
+.btn.danger{background:#a95854;color:#fff}
+.btn.green{background:#64816b;color:#fff}
 .btn.sm{padding:7px 11px;font-size:12px;border-radius:9px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 
@@ -80,8 +100,9 @@ button{cursor:pointer}
 
 .book-bar{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:var(--shadow)}
 .subnav{display:flex;gap:7px;overflow:auto;padding-bottom:4px;margin-bottom:16px}
-.subnav button{white-space:nowrap;border:1px solid var(--line);background:#fffdf8;color:#5c5147;border-radius:10px;padding:8px 13px;font-size:13px}
+.subnav button{white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:10px;padding:8px 13px;font-size:13px}
 .subnav button.active{background:#292621;border-color:#292621;color:#f5ead8}
+body.dark .subnav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
 /* --- ГЛАВЫ КНИГИ --- */
 .chapter-strip{
@@ -90,29 +111,140 @@ button{cursor:pointer}
   background:var(--paper);border:1px solid var(--line);border-radius:14px
 }
 .chapter-pill{
-  white-space:nowrap;border:1px solid #dfd3c0;background:#fffdf8;color:#52463b;
+  white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--ink);
   border-radius:10px;padding:7px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px
 }
 .chapter-pill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
 .chapter-words{font-size:10px;opacity:.78}
 
-/* --- ПЕЧАТНАЯ МАШИНКА: СТАРТ ТЕКСТА У СКОБ + СТУК СКОБ ПО БУМАГЕ --- */
+/* --- ПЕЧАТНАЯ МАШИНКА: ЛИСТ, ПОЛЯ И РУКОПИСНЫЕ ПОМЕТКИ --- */
 .typewriter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:16px}
 .tw-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
-.machine-assembly{max-width:900px;margin:0 auto;position:relative;filter:drop-shadow(0 22px 24px rgba(30,22,15,.16))}
-.paper-sheet{width:82%;height:440px;margin:0 auto -5px;position:relative;z-index:2;background:repeating-linear-gradient(0deg,transparent 0 31px,rgba(117,99,75,.045) 32px),radial-gradient(ellipse at 50% 0%,#fffefa 0%,#fffdf7 55%,#f0e5d3 100%);border:1px solid #d6c9b5;border-bottom:0;border-radius:3px 3px 0 0;padding:22px 34px 15px;box-shadow:0 -7px 22px #382b1b18,inset 0 0 28px #9b806018;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.machine-assembly{max-width:980px;margin:0 auto;position:relative;filter:drop-shadow(0 22px 24px rgba(30,22,15,.18))}
+.paper-sheet{
+  width:88%;height:480px;margin:0 auto -5px;position:relative;z-index:2;
+  background:repeating-linear-gradient(0deg,transparent 0 31px,rgba(117,99,75,.045) 32px),var(--sheet-bg);
+  border:1px solid var(--sheet-border);border-bottom:0;border-radius:3px 3px 0 0;
+  padding:18px 26px 14px;box-shadow:0 -7px 22px #382b1b18,inset 0 0 28px #9b806018;
+  overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;
+  transition:background .25s,border-color .25s
+}
 .paper-sheet:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(130,105,73,.035) 4px)}
-.machine-beam{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:94%;height:185px;background:radial-gradient(ellipse at 50% 100%,rgba(255,232,168,.48),rgba(255,241,198,.16) 52%,transparent 80%);pointer-events:none;z-index:2;opacity:0;transition:opacity .25s}
+
+/* Подсветка листа: в дневном режиме мягкая, в тёмном — выразительный луч настольной лампы поверх затемнённого листа */
+.machine-beam{
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:96%;height:260px;
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,232,168,.52),rgba(255,241,198,.18) 52%,transparent 82%);
+  pointer-events:none;z-index:2;opacity:0;transition:opacity .25s
+}
+body.dark .machine-beam{
+  height:340px;
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,222,145,.34) 0%,rgba(255,208,120,.16) 45%,rgba(255,196,105,.05) 70%,transparent 88%);
+}
 .machine-assembly.lit .machine-beam{opacity:1}
-.machine-assembly.lit .tw-chapter-title,.machine-assembly.lit .tw-textarea{text-shadow:0 0 9px rgba(255,224,140,.22)}
-.tw-footer-meta{position:relative;z-index:3;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #d9cdbb;font:11px Georgia,serif;color:#877967}
-.tw-upward-stack{position:relative;z-index:3;flex:1;min-height:0;display:flex;flex-direction:column-reverse;justify-content:flex-start;gap:10px;overflow-y:auto;padding-right:2px}
-.tw-textarea{width:100%;min-height:48px;border:0;background:transparent;font:18px/1.85 "Courier New",monospace;letter-spacing:.015em;color:#302b25;padding:4px 0 2px;margin:0;resize:none;outline:none;flex-shrink:0}
-.tw-chapter-title{width:100%;border:0;border-bottom:1px dashed #cdbda8;background:transparent;font:22px/1.3 Georgia,serif;color:#302b25;padding:0 0 8px;border-radius:0;flex-shrink:0}
+.machine-assembly.lit .tw-chapter-title,.machine-assembly.lit .tw-textarea{text-shadow:0 0 10px rgba(255,224,140,.22)}
+body.dark .machine-assembly.lit .tw-chapter-title,
+body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,155,.18)}
+
+.tw-footer-meta{position:relative;z-index:3;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--margin-line);font:11px Georgia,serif;color:var(--sheet-meta)}
+
+.paper-workspace{
+  position:relative;z-index:3;flex:1;min-height:0;
+  display:grid;grid-template-columns:1fr 228px;gap:14px;align-items:stretch;
+  transition:grid-template-columns .2s ease
+}
+.paper-workspace.no-margins{grid-template-columns:1fr}
+.paper-workspace.no-margins .paper-margin-col{display:none}
+
+.tw-upward-stack{
+  min-width:0;min-height:0;display:flex;flex-direction:column-reverse;justify-content:flex-start;
+  gap:10px;overflow-y:auto;padding-right:4px
+}
+.tw-textarea{
+  width:100%;min-height:48px;border:0;background:transparent;
+  font:18px/1.85 "Courier New",monospace;letter-spacing:.015em;color:var(--sheet-ink);
+  padding:4px 0 2px;margin:0;resize:none;outline:none;flex-shrink:0
+}
+.tw-textarea::placeholder,.tw-chapter-title::placeholder{color:var(--sheet-meta);opacity:.72}
+.tw-chapter-title{
+  width:100%;border:0;border-bottom:1px dashed var(--margin-line);background:transparent;
+  font:22px/1.3 Georgia,serif;color:var(--sheet-ink);padding:0 0 8px;border-radius:0;flex-shrink:0
+}
+
+/* Поле листа с рукописными пометками рецензирования */
+.paper-margin-col{
+  border-left:1.5px dashed var(--margin-line);
+  background:var(--margin-bg);
+  border-radius:0 8px 8px 0;
+  padding:8px 8px 8px 12px;
+  display:flex;flex-direction:column;gap:9px;
+  overflow-y:auto;min-height:0;position:relative
+}
+.margin-head{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  font:10px system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--sheet-meta);
+  padding-bottom:4px;border-bottom:1px dotted var(--margin-line)
+}
+.margin-add-mini{
+  border:1px solid var(--margin-line);background:transparent;color:var(--sheet-ink);
+  border-radius:6px;padding:2px 7px;font:600 11px system-ui
+}
+.margin-add-mini:hover{border-color:var(--accent);color:var(--accent)}
+
+.margin-note-card{
+  position:relative;
+  background:var(--note-paper);
+  border:1px solid var(--note-border);
+  border-left:3px solid var(--accent);
+  border-radius:4px 11px 11px 4px;
+  padding:7px 9px 7px 10px;
+  box-shadow:0 3px 10px #2b1d1216;
+  cursor:pointer;
+  transform:rotate(var(--tilt, -0.7deg));
+  transition:transform .14s,box-shadow .14s,border-color .14s
+}
+.margin-note-card:before{
+  content:"";position:absolute;left:-14px;top:14px;width:12px;height:1.5px;
+  background:var(--accent);opacity:.75
+}
+.margin-note-card:hover{
+  transform:rotate(0deg) translateY(-1px);
+  box-shadow:0 6px 14px #2b1d1226;
+  border-color:var(--accent)
+}
+.margin-note-quote{
+  font:italic 11px/1.3 Georgia,serif;
+  color:var(--sheet-meta);
+  background:rgba(139,83,96,.1);
+  border-radius:4px;
+  padding:2px 5px;
+  margin-bottom:4px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+.margin-note-hand{
+  font:600 18px/1.15 "Caveat","Segoe Script","Comic Sans MS",cursive;
+  color:var(--note-ink);
+  white-space:pre-wrap;
+  overflow-wrap:anywhere
+}
+.margin-note-foot{
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  margin-top:4px;font:10px system-ui;color:var(--sheet-meta)
+}
+.margin-note-del{
+  border:0;background:transparent;color:var(--sheet-meta);padding:0 3px;font-size:12px;line-height:1
+}
+.margin-note-del:hover{color:#b54742}
+.margin-empty{
+  font:500 16px/1.25 "Caveat","Segoe Script",cursive;
+  color:var(--sheet-meta);opacity:.85;padding:6px 2px
+}
+
 .strike-pulse{position:absolute;bottom:0;left:50%;transform:translateX(-50%) scaleX(.5);width:68%;height:14px;background:radial-gradient(ellipse at 50% 100%,rgba(139,83,96,.28),rgba(255,224,140,.36) 55%,transparent 80%);opacity:0;pointer-events:none;z-index:3;transition:opacity .08s,transform .08s}
 .machine-assembly.striking .strike-pulse{opacity:1;transform:translateX(-50%) scaleX(1.04)}
-.roller-bail{position:relative;z-index:5;margin:0 auto -7px;width:89%;height:24px;background:linear-gradient(180deg,#eee9df 0%,#aaa398 18%,#625d56 48%,#37332e 55%,#9b9387 82%,#d1c9bd 100%);border:1px solid #514b43;border-radius:5px;box-shadow:0 4px 7px #0006,inset 0 1px 2px #fff9;display:flex;align-items:center;justify-content:space-between;padding:0 15px}
+.roller-bail{position:relative;z-index:5;margin:0 auto -7px;width:93%;height:24px;background:linear-gradient(180deg,#eee9df 0%,#aaa398 18%,#625d56 48%,#37332e 55%,#9b9387 82%,#d1c9bd 100%);border:1px solid #514b43;border-radius:5px;box-shadow:0 4px 7px #0006,inset 0 1px 2px #fff9;display:flex;align-items:center;justify-content:space-between;padding:0 15px}
 .bail-clip{width:25px;height:26px;margin-top:-3px;border-radius:4px;background:linear-gradient(135deg,#d4ccbf 0%,#91887b 48%,#50493f 100%);border:1px solid #39342e;box-shadow:0 2px 4px #0008,inset 0 1px 2px #ffffff38}
 .bail-label{font:800 8px/1 system-ui;letter-spacing:.2em;color:#e8dfd1;text-shadow:0 1px 2px #000}
 .feed-unit{position:relative;z-index:4;background:linear-gradient(180deg,#3b3732 0%,#211e1a 55%,#141210 100%);border:1px solid #514a40;border-radius:9px 9px 15px 15px;padding:12px 17px 14px;box-shadow:0 11px 22px #17120e55,inset 0 1px 0 #ffffff28}
@@ -122,6 +254,7 @@ button{cursor:pointer}
 .platen-knob span{display:block;width:14px;height:2px;background:#c4b8a6;border-radius:2px;box-shadow:0 1px 1px #000}
 .paper-cylinder-wrap{position:relative;flex:1;height:58px;display:flex;align-items:center;justify-content:center}
 .paper-cylinder{width:94%;height:49px;border-radius:25px;position:relative;overflow:hidden;border:1px solid #9c907f;background:linear-gradient(180deg,#777064 0%,#c9bead 12%,#f8f2e8 28%,#fffdf8 48%,#e6dccd 72%,#a99d8b 94%,#5f584e 100%);box-shadow:inset 0 5px 7px #fff9,inset 0 -6px 9px #453b2f66,0 5px 10px #0007;transition:transform .12s ease}
+body.dark .paper-cylinder{background:linear-gradient(180deg,#3d3730 0%,#63594e 15%,#786c5f 48%,#574e44 78%,#2f2a25 100%);border-color:#685d50}
 .paper-cylinder:before{content:"";position:absolute;inset:5px 12px;border-radius:999px;border-top:1px solid #72665377;border-bottom:1px solid #fff9}
 .paper-cylinder:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 18px,#8c806e12 19px,#fff5 20px,transparent 21px)}
 .machine-body{position:relative;z-index:5;margin-top:12px;padding:15px 20px 21px;color:#efe4d2;background:linear-gradient(180deg,#5a5146 0%,#38332d 10%,#292520 42%,#171512 100%);border:1px solid #5b5145;border-radius:17px 17px 27px 27px;box-shadow:0 22px 38px #1c171266,inset 0 1px 0 #ffffff38,inset 0 -5px 12px #0007;overflow:visible}
@@ -149,32 +282,31 @@ button{cursor:pointer}
 
 /* --- ТАЙМЛАЙН С ПАРАЛЛЕЛЬНЫМИ ЛИНИЯМИ И СВЯЗЯМИ --- */
 .tl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.tl-canvas-wrap{padding:22px 18px 26px;min-height:300px;background:radial-gradient(ellipse at 10% 0%,#fffdf9 0%,transparent 55%),#f2ede4;border:1px solid #ded4c6;border-radius:18px;position:relative;overflow:auto;box-shadow:var(--shadow)}
+.tl-canvas-wrap{padding:22px 18px 26px;min-height:300px;background:radial-gradient(ellipse at 10% 0%,var(--surface) 0%,transparent 55%),var(--bg);border:1px solid var(--line);border-radius:18px;position:relative;overflow:auto;box-shadow:var(--shadow)}
 .tl-board{position:relative;min-width:max-content;padding:12px 10px 18px}
 .tl-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
 .tl-tracks{position:relative;z-index:2;display:flex;flex-direction:column;gap:15px}
-.tl-track{min-height:142px;display:grid;grid-template-columns:142px auto;align-items:stretch;gap:14px;padding:10px 14px 10px 10px;border-radius:14px;background:rgba(255,253,248,.58);box-shadow:inset 0 1px 0 #fff, inset 0 -1px 0 #e7ddd0}
-.tl-track-label{position:relative;width:auto;margin:0;align-self:center;padding:10px 9px;background:#eee5d7;border:1px solid #d9cbb8;border-radius:11px;box-shadow:0 2px 6px #54432b0d;flex-shrink:0}
-.tl-track-name{font:700 12px/1.35 system-ui;color:#594b3d;display:flex;align-items:center;gap:6px}
-.tl-track-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 3px #ffffffa8}
+.tl-track{min-height:142px;display:grid;grid-template-columns:142px auto;align-items:stretch;gap:14px;padding:10px 14px 10px 10px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+.tl-track-label{position:relative;width:auto;margin:0;align-self:center;padding:10px 9px;background:var(--surface-soft);border:1px solid var(--line);border-radius:11px;flex-shrink:0}
+.tl-track-name{font:700 12px/1.35 system-ui;color:var(--ink);display:flex;align-items:center;gap:6px}
+.tl-track-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 3px #ffffff55}
 .tl-lane-grid{position:relative;display:grid;align-items:center;gap:26px;min-height:118px}
-.tl-lane-grid:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed #c9b9a5;opacity:.75;z-index:0}
+.tl-lane-grid:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed var(--line);opacity:.9;z-index:0}
 .tl-lane-cell{min-width:205px;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:8px;position:relative;z-index:2}
-.tl-node{position:relative;z-index:4;width:100%;padding:11px 12px 9px;border:1px solid color-mix(in srgb,var(--node-color) 48%,#e6d9c8);border-left:4px solid var(--node-color);border-radius:5px 12px 12px 5px;background:linear-gradient(110deg,#fffdf8 0%,#fffaf1 75%,#f6efe3 100%);box-shadow:0 4px 11px #4c392414,0 1px 2px #4c39240d;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
-.tl-node:after{content:"";position:absolute;top:0;right:0;width:19px;height:19px;background:linear-gradient(225deg,#e9dfd0 0 49%,transparent 51%);border-radius:0 10px 0 0;opacity:.75}
-.tl-node:hover{transform:translateY(-3px);box-shadow:0 8px 17px #4c392421}
+.tl-node{position:relative;z-index:4;width:100%;padding:11px 12px 9px;border:1px solid color-mix(in srgb,var(--node-color) 48%,var(--line));border-left:4px solid var(--node-color);border-radius:5px 12px 12px 5px;background:var(--surface);box-shadow:0 4px 11px #00000018;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
+.tl-node:hover{transform:translateY(-3px);box-shadow:0 8px 17px #00000028}
 .tl-node.linking-source{outline:2px solid #bd9250;box-shadow:0 0 0 5px #bd92501f,0 8px 18px #4c392421}
 .tl-node-time{font-size:9px;letter-spacing:.11em;color:#987e60;font-weight:800;text-transform:uppercase}
-.tl-node-title{font:600 15px/1.25 Georgia,serif;color:#3f352b;margin:4px 0 5px}
-.tl-node-desc{font:11px/1.45 system-ui;color:#716354;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.tl-node-actions{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e9dfd2;padding-top:6px;margin-top:8px;gap:4px;position:relative;z-index:2}
+.tl-node-title{font:600 15px/1.25 Georgia,serif;color:var(--ink);margin:4px 0 5px}
+.tl-node-desc{font:11px/1.45 system-ui;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tl-node-actions{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px;margin-top:8px;gap:4px;position:relative;z-index:2}
 .tl-node-actions .btn{font-size:10px!important}
-.tl-empty-lane{grid-column:1/-1;color:#a39481;font:italic 12px Georgia,serif;padding:12px 0;position:relative;z-index:1}
+.tl-empty-lane{grid-column:1/-1;color:var(--muted);font:italic 12px Georgia,serif;padding:12px 0;position:relative;z-index:1}
 
 .entry-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
 .entry-card h3{font:20px Georgia,serif;margin:0}
-.entry-card p{font-size:13px;line-height:1.55;margin:0;white-space:pre-wrap;color:#4a3f35}
-.entry-badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;background:#efe5d6;color:#5c5044;font-weight:600}
+.entry-card p{font-size:13px;line-height:1.55;margin:0;white-space:pre-wrap;color:var(--ink)}
+.entry-badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--surface-soft);color:var(--ink);font-weight:600}
 .lore-cover{width:100%;height:190px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
 .moodboard-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .moodboard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -188,19 +320,19 @@ button{cursor:pointer}
 .panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
 .filters select,.filters input{max-width:240px}
-input,textarea,select{width:100%;border:1px solid #ded3c4;background:#fffdf8;border-radius:10px;padding:10px 12px;color:var(--ink);outline:none}
-input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #8b536018}
+input,textarea,select{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;color:var(--ink);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #8b536024}
 textarea{min-height:110px;resize:vertical}
-label{display:block;font-size:12px;color:#71665a;font-weight:650;margin:12px 0 5px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin:12px 0 5px}
 .row{display:flex;gap:10px;align-items:center}
 .row>*{flex:1}
 .form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 
-.modal{position:fixed;inset:0;background:#211d19a8;z-index:30;display:none;align-items:center;justify-content:center;padding:15px}
+.modal{position:fixed;inset:0;background:#12100eb5;z-index:30;display:none;align-items:center;justify-content:center;padding:15px}
 .modal.open{display:flex}
-.dialog{background:var(--paper);border-radius:20px;padding:22px;width:min(640px,100%);max-height:92vh;overflow:auto;box-shadow:0 25px 80px #0004}
+.dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:22px;width:min(640px,100%);max-height:92vh;overflow:auto;box-shadow:0 25px 80px #0006}
 .dialog h2{font:26px Georgia,serif;margin:0 0 4px}
-.close{float:right;border:0;background:#eee5d9;border-radius:50%;width:34px;height:34px;font-size:18px}
+.close{float:right;border:0;background:var(--surface-soft);color:var(--ink);border-radius:50%;width:34px;height:34px;font-size:18px}
 
 .colorline{display:flex;gap:9px;flex-wrap:wrap}
 .swatch{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cfc3b3}
@@ -220,17 +352,21 @@ label{display:block;font-size:12px;color:#71665a;font-weight:650;margin:12px 0 5
 .settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .tagrow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);gap:10px}
 .tagdot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:8px}
-.empty{padding:42px 20px;text-align:center;border:1px dashed #cfc2b0;border-radius:16px;color:var(--muted)}
+.empty{padding:42px 20px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted)}
 .empty b{display:block;font:22px Georgia,serif;color:var(--ink);margin-bottom:6px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#292621;color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;z-index:50;box-shadow:var(--shadow);display:none}
-footer{text-align:center;color:#9a8e80;font-size:11px;margin-top:38px}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
 
-@media(max-width:640px){
+@media(max-width:740px){
   .tagline{display:none}
   .head h1{font-size:26px}
   .grid,.book-grid{grid-template-columns:1fr}
-  .paper-sheet{width:95%;padding:16px 14px 12px;height:390px}
-  .roller-bail{width:96%}
+  .paper-sheet{width:96%;padding:14px 12px 12px;height:440px}
+  .roller-bail{width:97%}
+  .paper-workspace{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  .paper-workspace.no-margins{grid-template-rows:1fr}
+  .paper-margin-col{border-left:0;border-top:1.5px dashed var(--margin-line);border-radius:0 0 8px 8px;max-height:135px;padding:8px}
+  .margin-note-card:before{display:none}
   .tw-textarea{font-size:15px}
   .type-keys{grid-template-columns:repeat(7,1fr);gap:5px}
   .t-key{height:36px;font-size:11px}
@@ -248,6 +384,7 @@ footer{text-align:center;color:#9a8e80;font-size:11px;margin-top:38px}
   <div class="logo">fable.<small>WRITER'S STUDIO & LIBRARY</small></div>
   <div class="topright">
     <span class="tagline">Листочки идей, книги и миры</span>
+    <button class="sync-pill" id="themeBtn" onclick="toggleDarkTheme()" title="Переключить дневную / ночную тему">☀ День</button>
     <button class="btn secondary sm" id="installBtn" style="display:none" onclick="installPWA()">⬇ Установить</button>
     <button class="sync-pill" id="syncBtn" onclick="syncNow(true)">
       <span class="sync-dot" id="syncDot"></span>
@@ -376,7 +513,7 @@ function defaultTracks(){
 }
 
 function createChapter(title="Глава 1", text=""){
-  return { id: "ch-" + uid(), title, text };
+  return { id: "ch-" + uid(), title, text, annotations: [] };
 }
 
 function defaultBook(){
@@ -406,7 +543,8 @@ function normalizeChapters(b){
     ? b.chapters.map((ch, idx) => ({
         id: ch.id || ("ch-" + idx + "-" + uid()),
         title: ch.title ?? ("Глава " + (idx + 1)),
-        text: ch.text ?? ""
+        text: ch.text ?? "",
+        annotations: Array.isArray(ch.annotations) ? ch.annotations : []
       }))
     : [createChapter(b.chapterTitle || "Глава 1", b.manuscript || "")];
 
@@ -445,6 +583,8 @@ function load(){
         accent: old.accent || "#8b5360",
         typewriterSound: true,
         focusHighlight: true,
+        showMargins: true,
+        darkMode: false,
         updated: Date.now()
       });
     }
@@ -488,6 +628,8 @@ function normalizeState(s){
     accent: s.accent || "#8b5360",
     typewriterSound: s.typewriterSound !== undefined ? !!s.typewriterSound : true,
     focusHighlight: s.focusHighlight !== undefined ? !!s.focusHighlight : true,
+    showMargins: s.showMargins !== undefined ? !!s.showMargins : true,
+    darkMode: s.darkMode !== undefined ? !!s.darkMode : false,
     updated: s.updated || 0
   };
 }
@@ -507,6 +649,7 @@ let isSyncing = false;
 
 let draftLoreImage = "";
 let draftLoreMoodboard = [];
+let pendingSelection = { quote: "", start: null, end: null };
 
 function esc(s=""){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function toast(s){
@@ -520,6 +663,28 @@ function activeChapter(b){
   const chData = normalizeChapters(b);
   Object.assign(b, chData);
   return b.chapters.find(c => c.id === b.activeChapterId) || b.chapters[0];
+}
+
+function applyTheme(){
+  const dark = !!state.darkMode;
+  document.body.classList.toggle("dark", dark);
+  const btn = document.getElementById("themeBtn");
+  if (btn) btn.textContent = dark ? "☾ Ночь" : "☀ День";
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", dark ? "#12100e" : "#292621");
+}
+
+function toggleDarkTheme(){
+  state.darkMode = !state.darkMode;
+  applyTheme();
+  save();
+  if (page === "settings") render();
+}
+
+function toggleMargins(){
+  state.showMargins = !state.showMargins;
+  save();
+  render();
 }
 
 function sanitizeFilename(name="book"){
@@ -694,6 +859,8 @@ function mergeStates(local, remote){
     accent: useRemote ? remote.accent : local.accent,
     typewriterSound: useRemote ? remote.typewriterSound : local.typewriterSound,
     focusHighlight: useRemote ? remote.focusHighlight : local.focusHighlight,
+    showMargins: useRemote ? remote.showMargins : local.showMargins,
+    darkMode: local.darkMode,
     updated: Math.max(local.updated || 0, remote.updated || 0, Date.now())
   });
 }
@@ -816,6 +983,7 @@ function heading(kicker, title, sub, button=""){
 }
 
 function render(){
+  applyTheme();
   document.documentElement.style.setProperty("--accent", state.accent || "#8b5360");
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.page === page));
   const root = document.getElementById("app");
@@ -950,10 +1118,10 @@ function renderBookWorkspace(container, b){
   else renderLoreTab(bodyEl, b, bookTab);
 }
 
-// --- ГЛАВЫ И ПЕЧАТНАЯ МАШИНКА ---
+// --- ГЛАВЫ, ПОМЕТКИ НА ПОЛЯХ И ПЕЧАТНАЯ МАШИНКА ---
 function addChapter(){
   const b = activeBook();
-  const cur = activeChapter(b);
+  activeChapter(b);
   const nextNum = b.chapters.length + 1;
   const newCh = createChapter(`Глава ${nextNum}`, "");
   b.chapters.push(newCh);
@@ -964,7 +1132,6 @@ function addChapter(){
   save();
   render();
   toast(`Создана «${newCh.title}»`);
-  if (!cur) return;
 }
 
 function selectChapter(chapterId){
@@ -996,6 +1163,116 @@ function deleteCurrentChapter(){
   toast("Глава удалена");
 }
 
+function openMarginNoteModal(noteId=null){
+  const b = activeBook();
+  const ch = activeChapter(b);
+  ch.annotations = ch.annotations || [];
+  const existing = noteId ? ch.annotations.find(a => a.id === noteId) : null;
+
+  const ta = document.getElementById("twText");
+  let quote = existing ? (existing.quote || "") : "";
+  let start = existing ? existing.start : null;
+  let end = existing ? existing.end : null;
+
+  if (!existing && ta) {
+    const s = ta.selectionStart ?? 0;
+    const e = ta.selectionEnd ?? 0;
+    if (e > s) {
+      quote = ta.value.slice(s, e).trim().slice(0, 140);
+      start = s;
+      end = e;
+    } else if (pendingSelection.quote) {
+      quote = pendingSelection.quote;
+      start = pendingSelection.start;
+      end = pendingSelection.end;
+    }
+  }
+  pendingSelection = { quote, start, end };
+
+  openModal(`
+    <button class="close" onclick="closeModal()">×</button>
+    <h2>${existing ? "Пометка на поле" : "Новая пометка на поле"}</h2>
+    ${quote ? `<div style="margin:8px 0 4px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--surface-soft);border-radius:6px;font:italic 13px Georgia,serif">«${esc(quote)}»</div>` : `<div class="sub">Совет: выдели кусок текста на листе перед нажатием кнопки, чтобы привязать пометку к фразе.</div>`}
+    <label>Рукописная заметка на краю</label>
+    <textarea id="marginNoteText" placeholder="Например: Усилить контраст сцены, добавить запах дождя…" style="font:600 22px/1.3 'Caveat','Segoe Script',cursive">${esc(existing ? existing.text : "")}</textarea>
+    <div class="form-actions">
+      ${existing ? `<button class="btn danger" onclick="deleteMarginNote('${existing.id}');closeModal()">Удалить</button>` : ""}
+      <button class="btn secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn" onclick="saveMarginNote('${existing ? existing.id : ""}')">Написать на поле</button>
+    </div>
+  `);
+  setTimeout(() => document.getElementById("marginNoteText")?.focus(), 40);
+}
+
+function saveMarginNote(noteId=""){
+  const b = activeBook();
+  const ch = activeChapter(b);
+  ch.annotations = ch.annotations || [];
+  const text = (document.getElementById("marginNoteText")?.value || "").trim();
+  if (!text) return toast("Напиши текст пометки");
+
+  if (noteId) {
+    const found = ch.annotations.find(a => a.id === noteId);
+    if (found) {
+      found.text = text;
+      found.updated = Date.now();
+    }
+  } else {
+    ch.annotations.push({
+      id: "mn-" + uid(),
+      quote: pendingSelection.quote || "",
+      start: pendingSelection.start,
+      end: pendingSelection.end,
+      text,
+      tilt: ((Math.random() * 2.2) - 1.1).toFixed(2) + "deg",
+      updated: Date.now()
+    });
+  }
+  pendingSelection = { quote: "", start: null, end: null };
+  state.showMargins = true;
+  b.updated = Date.now();
+  save();
+  closeModal();
+  render();
+  toast("Пометка добавлена на поле");
+}
+
+function deleteMarginNote(noteId){
+  const b = activeBook();
+  const ch = activeChapter(b);
+  ch.annotations = (ch.annotations || []).filter(a => a.id !== noteId);
+  b.updated = Date.now();
+  save();
+  render();
+  toast("Пометка убрана");
+}
+
+function locateMarginQuote(noteId){
+  const b = activeBook();
+  const ch = activeChapter(b);
+  const note = (ch.annotations || []).find(a => a.id === noteId);
+  const ta = document.getElementById("twText");
+  if (!note || !ta) return;
+
+  const val = ta.value || "";
+  let idx = -1;
+  let len = 0;
+  if (note.quote) {
+    idx = val.indexOf(note.quote);
+    len = note.quote.length;
+  }
+  if (idx < 0 && typeof note.start === "number" && typeof note.end === "number" && note.end <= val.length) {
+    idx = note.start;
+    len = note.end - note.start;
+  }
+  if (idx >= 0 && len > 0) {
+    ta.focus();
+    ta.setSelectionRange(idx, idx + len);
+  } else {
+    openMarginNoteModal(noteId);
+  }
+}
+
 const KEY_ROWS = [
   ["Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х"],
   ["Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э"],
@@ -1005,7 +1282,9 @@ const KEY_ROWS = [
 function renderTypewriter(container, b){
   const focusOn = !!state.focusHighlight;
   const soundOn = !!state.typewriterSound;
+  const marginsOn = !!state.showMargins;
   const ch = activeChapter(b);
+  const annotations = ch.annotations || [];
 
   container.innerHTML = `
     <div class="chapter-strip" id="chapterStrip">
@@ -1028,6 +1307,12 @@ function renderTypewriter(container, b){
         <button class="btn sm ${soundOn ? "" : "secondary"}" onclick="toggleTypeSound()">
           ${soundOn ? "⌨ Звук клавиш: ВКЛ" : "🔇 Звук клавиш: ВЫКЛ"}
         </button>
+        <button class="btn sm ${marginsOn ? "" : "secondary"}" onclick="toggleMargins()">
+          ${marginsOn ? "◫ Поля листа: ВКЛ" : "▭ Поля листа: ВЫКЛ"}
+        </button>
+        <button class="btn ghost sm" id="addMarginNoteBtn" onmousedown="event.preventDefault()" onclick="openMarginNoteModal()">
+          ✎ Пометка на поле${annotations.length ? ` (${annotations.length})` : ""}
+        </button>
       </div>
       <span class="sub" style="margin:0">Глава ${b.chapters.findIndex(c => c.id === ch.id) + 1} из ${b.chapters.length} · всего ${totalBookWords(b)} сл.</span>
     </div>
@@ -1038,11 +1323,34 @@ function renderTypewriter(container, b){
         <div class="strike-pulse"></div>
         <div class="tw-footer-meta">
           <span id="twStats">${countWords(ch.text)} слов · ${(ch.text || "").length} знаков</span>
-          <span>Автосохранение активно</span>
+          <span>${marginsOn ? "Выдели текст и нажми «✎ Пометка на поле»" : "Поля скрыты · автосохранение"}</span>
         </div>
-        <div class="tw-upward-stack" id="twUpwardStack">
-          <textarea class="tw-textarea" id="twText" placeholder="Печатай здесь — текст пойдёт прямо от скоб вверх…" spellcheck="true">${esc(ch.text || "")}</textarea>
-          <input class="tw-chapter-title" id="twChapter" value="${esc(ch.title ?? "Глава 1")}" placeholder="Название главы или сцены…">
+
+        <div class="paper-workspace ${marginsOn ? "" : "no-margins"}" id="paperWorkspace">
+          <div class="tw-upward-stack" id="twUpwardStack">
+            <textarea class="tw-textarea" id="twText" placeholder="Печатай здесь — текст пойдёт прямо от скоб вверх…" spellcheck="true">${esc(ch.text || "")}</textarea>
+            <input class="tw-chapter-title" id="twChapter" value="${esc(ch.title ?? "Глава 1")}" placeholder="Название главы или сцены…">
+          </div>
+
+          <aside class="paper-margin-col" aria-label="Поле листа для пометок">
+            <div class="margin-head">
+              <span>Пометки (${annotations.length})</span>
+              <button type="button" class="margin-add-mini" onmousedown="event.preventDefault()" onclick="openMarginNoteModal()" title="Добавить рукописную пометку">＋</button>
+            </div>
+            ${annotations.length
+              ? annotations.map(mn => `
+                <div class="margin-note-card" style="--tilt:${esc(mn.tilt || "-0.6deg")}" onclick="locateMarginQuote('${mn.id}')">
+                  ${mn.quote ? `<div class="margin-note-quote">«${esc(mn.quote)}»</div>` : ""}
+                  <div class="margin-note-hand">${esc(mn.text)}</div>
+                  <div class="margin-note-foot" onclick="event.stopPropagation()">
+                    <span onclick="openMarginNoteModal('${mn.id}')">✎ править</span>
+                    <button type="button" class="margin-note-del" onclick="deleteMarginNote('${mn.id}')" title="Удалить пометку">✕</button>
+                  </div>
+                </div>
+              `).join("")
+              : `<div class="margin-empty">Выдели фразу в тексте и нажми «＋», чтобы оставить пометку на краю листа…</div>`
+            }
+          </aside>
         </div>
       </div>
 
@@ -1091,6 +1399,22 @@ function renderTypewriter(container, b){
   const stack = document.getElementById("twUpwardStack");
   const statsEl = document.getElementById("twStats");
   const keyBadge = document.getElementById("lastKeyBadge");
+
+  function captureSelection(){
+    if (!ta) return;
+    const s = ta.selectionStart ?? 0;
+    const e = ta.selectionEnd ?? 0;
+    if (e > s) {
+      pendingSelection = {
+        quote: ta.value.slice(s, e).trim().slice(0, 140),
+        start: s,
+        end: e
+      };
+    }
+  }
+  ta.addEventListener("select", captureSelection);
+  ta.addEventListener("mouseup", captureSelection);
+  ta.addEventListener("keyup", captureSelection);
 
   let strikeTimer = null;
   function triggerBailStrike(){
@@ -1921,7 +2245,7 @@ function searchLibrary(q){
 // --- НАСТРОЙКИ И СИНХРОНИЗАЦИЯ ---
 function renderSettings(root){
   const cfg = getSyncCfg();
-  root.innerHTML = heading("НАСТРОЙКИ", "Оформление и синхронизация", "Облако через GitHub Gist, цвета и резервные копии.") +
+  root.innerHTML = heading("НАСТРОЙКИ", "Оформление и синхронизация", "Облако через GitHub Gist, ночной режим, цвета и резервные копии.") +
     `<div class="settings-grid">
       <div class="panel" style="grid-column:1/-1">
         <h3 style="font:22px Georgia,serif;margin:0 0 6px">Облачная синхронизация (GitHub Gist)</h3>
@@ -1934,6 +2258,14 @@ function renderSettings(root){
           <button class="btn" onclick="saveSyncSettings()">Сохранить и синхронизировать</button>
           <button class="btn secondary" onclick="clearSyncSettings()">Отключить</button>
         </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="font:22px Georgia,serif;margin:0 0 6px">Ночной режим и лист</h3>
+        <p class="sub">В тёмной теме лист бумаги мягко затемняется, сохраняя подсветку лампы над строками.</p>
+        <button class="btn sm ${state.darkMode ? "" : "secondary"}" onclick="toggleDarkTheme()">
+          ${state.darkMode ? "☾ Ночная тема: ВКЛ" : "☀ Дневная тема: ВКЛ"}
+        </button>
       </div>
 
       <div class="panel">
