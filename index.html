@@ -1,133 +1,151 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#292621">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>FABLE — студия писателя</title>
+<meta name="apple-mobile-web-app-title" content="FABLE">
 <link id="pwa-manifest" rel="manifest">
+<title>FABLE — Студия писателя</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f3eee5;--paper:#fffaf1;--ink:#332d27;--muted:#81766a;
-  --accent:#8b5360;--line:#e3d9ca;--shadow:0 12px 35px #382b1b12;
-  --surface:#fffdf8;--surface-soft:#eee5d7;--nav-bg:#fff9ef;
-  --sheet-bg:radial-gradient(ellipse at 50% 0%,#fffefa 0%,#fffdf7 55%,#f0e5d3 100%);
-  --sheet-border:#d6c9b5;--sheet-ink:#302b25;--sheet-meta:#877967;
-  --margin-bg:rgba(235,223,204,.38);--margin-line:#ccbba3;
-  --note-paper:#fff6df;--note-ink:#4c2c38;--note-border:#cbb493;
-  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif
+  --bg:#f3eee5;--paper:#fbf8f2;--surface:#ffffff;--surface-soft:#f7f2e9;
+  --ink:#292621;--muted:#7b7367;--line:#e4ddd0;--accent:#8b5360;
+  --shadow:0 12px 30px #2b251c12;
+  --sheet-bg:#fffaf0;--sheet-border:#e6dcc8;--sheet-ink:#292621;--sheet-meta:#857a6b;
+  --margin-bg:rgba(246,238,224,.72);--margin-line:#d8cbb6;
+  --note-paper:#fff8e3;--note-border:#e2cfa4;--note-ink:#3b2920
 }
 body.dark{
-  --bg:#181613;--paper:#23201c;--ink:#e9dfd1;--muted:#9e9283;
-  --line:#38322b;--shadow:0 14px 38px #00000055;
-  --surface:#2a2621;--surface-soft:#312c26;--nav-bg:#24201c;
-  --sheet-bg:repeating-linear-gradient(0deg,transparent 0 31px,rgba(255,236,204,.035) 32px),radial-gradient(ellipse at 50% 0%,#4e453b 0%,#423a31 58%,#362f28 100%);
-  --sheet-border:#5b5044;--sheet-ink:#efe5d6;--sheet-meta:#b4a592;
-  --margin-bg:rgba(28,24,20,.28);--margin-line:#5e5245;
-  --note-paper:#3c342b;--note-ink:#f2d6c9;--note-border:#6a5b4a;
+  --bg:#12100e;--paper:#1b1815;--surface:#231f1b;--surface-soft:#2b2621;
+  --ink:#efe7da;--muted:#a49988;--line:#352f29;
+  --shadow:0 14px 34px #00000066;
+  --sheet-bg:#1c1814;--sheet-border:#3b3329;--sheet-ink:#eadfc9;--sheet-meta:#a4967d;
+  --margin-bg:rgba(36,30,24,.78);--margin-line:#463c31;
+  --note-paper:#2c2419;--note-border:#594832;--note-ink:#f2dfbc
 }
-
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);transition:background .25s,color .25s}
-button,input,textarea,select{font:inherit}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  transition:background .22s ease,color .22s ease
+}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 
-.top{background:#292621;color:#f5ead8;padding:15px max(18px,calc((100vw - 1240px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:15;box-shadow:0 4px 18px #0003}
-body.dark .top{background:#12100e;border-bottom:1px solid #2e2923}
-.logo{font-family:Georgia,serif;font-size:26px;letter-spacing:.04em;line-height:1.05}
-.logo small{display:block;font:10px system-ui;letter-spacing:.2em;color:#cbb99d;margin-top:2px}
-.topright{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.tagline{font-size:12px;color:#d5c7b1;margin-right:4px}
-.sync-pill{background:#3a352e;border:1px solid #524b41;color:#f5ead8;border-radius:999px;padding:7px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
-.sync-pill:hover{background:#474138}
-.sync-dot{width:8px;height:8px;border-radius:50%;background:#8e857a}
-.sync-dot.ok{background:#7db388}.sync-dot.busy{background:#e2b458}.sync-dot.err{background:#d96b66}
-
-.wrap{max-width:1240px;margin:auto;padding:20px 18px 80px}
-body.writing-focus .wrap{max-width:none;padding:10px 14px 28px}
-body.writing-focus footer{display:none}
-
-.nav{display:flex;gap:8px;overflow:auto;padding-bottom:6px;margin-bottom:20px}
-.nav button{white-space:nowrap;border:1px solid var(--line);background:var(--nav-bg);color:var(--muted);border-radius:999px;padding:10px 15px;font-size:13px}
-.nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
-
-body.chrome-collapsed .top,
-body.chrome-collapsed .nav{display:none}
 .floating-expand-bar{
-  position:fixed;top:10px;right:14px;z-index:25;display:none;gap:8px;align-items:center
+  position:fixed;top:10px;right:14px;z-index:25;display:none
 }
-body.chrome-collapsed .floating-expand-bar{display:flex}
+body.chrome-collapsed .floating-expand-bar{display:block}
+body.chrome-collapsed .top,
+body.chrome-collapsed .nav,
+body.chrome-collapsed footer{display:none}
+body.chrome-collapsed .wrap{padding-top:16px}
 
-.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px;flex-wrap:wrap}
-.eyebrow{font-size:10px;letter-spacing:.18em;color:var(--muted);font-weight:700}
-.head h1{font:30px Georgia,serif;margin:4px 0 0}
-.sub{color:var(--muted);font-size:13px;margin-top:5px}
+.top{
+  position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--paper) 92%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+.logo{font:700 22px/1 Georgia,serif;letter-spacing:-.02em;display:flex;align-items:baseline;gap:8px}
+.logo small{font:600 10px/1 system-ui;letter-spacing:.18em;color:var(--muted)}
+.topright{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.tagline{color:var(--muted);font-size:12px}
 
-.btn{border:0;border-radius:12px;padding:10px 15px;background:var(--accent);color:#fff;font-weight:650;font-size:13px;box-shadow:0 4px 12px #8b536025;display:inline-flex;align-items:center;gap:6px}
-.btn.secondary{background:var(--surface-soft);color:var(--ink);box-shadow:none}
-.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);box-shadow:none}
-.btn.danger{background:#a95854;color:#fff}
-.btn.green{background:#64816b;color:#fff}
-.btn.sm{padding:7px 11px;font-size:12px;border-radius:9px}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.voice-active{background:#b8453f;color:#fff;box-shadow:0 0 0 4px rgba(184,69,63,.22);animation:voicePulse 1.3s infinite}
-@keyframes voicePulse{0%,100%{box-shadow:0 0 0 3px rgba(184,69,63,.22)}50%{box-shadow:0 0 0 7px rgba(184,69,63,.08)}}
+.sync-pill{
+  display:inline-flex;align-items:center;gap:7px;background:var(--surface);
+  border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--ink)
+}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#b8afa2}
+.sync-dot.ok{background:#5e8c68}
+.sync-dot.busy{background:#d49b35}
+.sync-dot.err{background:#c45c54}
 
-.voice-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.wrap{max-width:1160px;margin:0 auto;padding:24px 18px 80px}
+.nav{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:24px}
+.nav button{background:none;border:0;color:var(--muted);padding:8px 14px;border-radius:10px;font-weight:550;font-size:14px}
+.nav button:hover{background:var(--surface-soft);color:var(--ink)}
+.nav button.active{background:var(--ink);color:var(--surface)}
+body.dark .nav button.active{background:var(--accent);color:#fff}
+
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:650}
+.head h1{font:34px/1.1 Georgia,serif;margin:4px 0 6px;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:14px;margin:0}
+
+.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:9px 15px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.btn.ghost:hover{color:var(--ink);background:var(--surface-soft)}
+.btn.danger{background:#b54742;color:#fff}
+.btn.green{background:#4f7a5a;color:#fff}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:8px}
+.btn.voice-active{background:#b54742;color:#fff;box-shadow:0 0 0 3px #b5474233}
+
+.voice-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .voice-status{font-size:12px;color:var(--muted)}
-.voice-status.live{color:#b8453f;font-weight:600}
-.audio-box{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);display:flex;flex-direction:column;gap:8px}
+.voice-status.live{color:#b54742;font-weight:650}
+
+.audio-box{
+  margin-top:8px;padding:9px 11px;border-radius:10px;
+  background:var(--surface-soft);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:7px
+}
 .audio-box audio{width:100%;height:34px}
+
 .img-picker-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .img-picker-row input[type="file"]{flex:1;min-width:180px}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-.lore-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:16px}
-
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.lore-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
 .sheet{
-  position:relative;border-radius:12px 12px 14px 4px;
-  padding:16px 16px 14px;background:var(--sheet,#fffaf0);color:#3c3229;
-  box-shadow:0 6px 18px #382b1b12, inset 0 -2px 0 #00000008;
-  border:1px solid #00000010;border-top:4px solid var(--accent);
-  transition:transform .18s,box-shadow .18s;cursor:pointer;display:flex;flex-direction:column;gap:8px
+  background:var(--sheet-bg);color:var(--sheet-ink);border:1px solid var(--sheet-border);
+  border-radius:4px 14px 14px 14px;padding:16px 16px 14px;
+  box-shadow:0 6px 18px #2b221712,inset 0 0 24px #b89f7814;
+  display:flex;flex-direction:column;gap:9px;cursor:pointer;position:relative;
+  transition:transform .16s ease,box-shadow .16s ease
 }
-.sheet:hover{transform:translateY(-2px);box-shadow:0 12px 24px #382b1b1c}
-.sheet-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6e6052}
+.sheet:before{content:"";position:absolute;top:0;left:0;right:0;height:4px;border-radius:4px 14px 0 0;background:var(--sheet,#fffaf0);filter:brightness(.93)}
+.sheet:hover{transform:translateY(-3px);box-shadow:0 12px 24px #2b22171f}
+body.dark .sheet{box-shadow:0 8px 20px #00000055}
+.sheet-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--sheet-meta)}
 .sheet h3{font:19px/1.25 Georgia,serif;margin:0;overflow-wrap:anywhere}
-.sheet p{font:13px/1.55 Georgia,serif;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#4a3f35}
-.sheet img{width:100%;max-height:145px;object-fit:cover;border-radius:8px}
-.stars{color:#a47b38;letter-spacing:1.5px;font-size:13px;white-space:nowrap}
-.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:4px}
-.chip{border-radius:999px;padding:4px 8px;font-size:10px;background:#ffffff99;border:1px solid #00000010;color:#574b40}
-.chip.link{background:#2926210e;font-weight:600}
+.sheet p{font:13px/1.55 Georgia,serif;margin:0;color:var(--sheet-ink);opacity:.9;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.sheet img{width:100%;max-height:175px;object-fit:cover;border-radius:8px;border:1px solid var(--sheet-border)}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.chip{font-size:11px;background:rgba(128,112,90,.12);color:var(--sheet-ink);padding:2px 8px;border-radius:99px}
+.chip.link{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:600}
+.stars{color:#d49b35;letter-spacing:1px;font-size:13px}
 
-.book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
-.book-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .18s}
-.book-card:hover{transform:translateY(-3px)}
-.book-cover{height:175px;background:#dfd3c0 center/cover no-repeat;position:relative;display:flex;align-items:flex-end;padding:14px;color:#fff}
-.book-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 25%,#1e1915c9 100%)}
-.book-cover-inner{position:relative;z-index:1;width:100%}
-.book-cover h3{font:22px/1.2 Georgia,serif;margin:0;color:#fff}
-.book-cover small{font-size:11px;color:#e7dccb;display:block;margin-top:3px}
-.book-body{padding:14px;display:flex;flex-direction:column;gap:10px;flex:1}
-.book-synopsis{font-size:13px;line-height:1.5;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.book-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.book-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.book-cover{
+  height:148px;padding:18px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;
+  position:relative;background-size:cover;background-position:center
+}
+.book-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#00000018 0%,#000000a6 100%)}
+.book-cover-inner{position:relative;z-index:1}
+.book-cover h3{font:24px/1.15 Georgia,serif;margin:0 0 4px}
+.book-cover small{font-size:12px;opacity:.88}
+.book-body{padding:15px 16px 16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.book-synopsis{font:13px/1.55 Georgia,serif;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.book-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}
 
-.book-bar{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:var(--shadow)}
-.subnav{display:flex;gap:7px;overflow:auto;padding-bottom:4px;margin-bottom:16px}
-.subnav button{white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:10px;padding:8px 13px;font-size:13px}
-.subnav button.active{background:#292621;border-color:#292621;color:#f5ead8}
-body.dark .subnav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.book-bar{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:var(--shadow)}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.subnav button{background:var(--paper);border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600}
+.subnav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 
 .studio-top-strip{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
   background:var(--paper);border:1px solid var(--line);border-radius:14px;
-  padding:9px 14px;margin-bottom:12px;box-shadow:var(--shadow)
+  padding:9px 14px;margin-bottom:14px;box-shadow:var(--shadow)
 }
 .studio-split{
   display:grid;grid-template-columns:310px minmax(0,1fr);gap:16px;align-items:start
@@ -190,8 +208,7 @@ body.dark .machine-beam{
 }
 .machine-assembly.lit .machine-beam{opacity:1}
 .machine-assembly.lit .tw-chapter-title,.machine-assembly.lit .tw-textarea{text-shadow:0 0 10px rgba(255,224,140,.22)}
-body.dark .machine-assembly.lit .tw-chapter-title,
-body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,155,.18)}
+body.dark .machine-assembly.lit .tw-chapter-title,body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,155,.18)}
 
 .tw-footer-meta{position:relative;z-index:3;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--margin-line);font:11px Georgia,serif;color:var(--sheet-meta)}
 
@@ -208,9 +225,9 @@ body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,1
   gap:10px;overflow-y:auto;overflow-x:hidden;padding-right:8px;overscroll-behavior:contain
 }
 .tw-textarea{
-  width:100%;flex:1 0 auto;min-height:240px;overflow-y:hidden;border:0;background:transparent;
+  width:100%;flex:1 1 auto;min-height:240px;height:100%;overflow-y:auto;border:0;background:transparent;
   font:18px/1.85 "Courier New",monospace;letter-spacing:.015em;color:var(--sheet-ink);
-  padding:4px 0 28px;margin:0;resize:none;outline:none
+  padding:4px 4px 48px 0;margin:0;resize:none;outline:none
 }
 .tw-textarea::placeholder,.tw-chapter-title::placeholder{color:var(--sheet-meta);opacity:.72}
 .tw-chapter-title{
@@ -326,30 +343,32 @@ body.dark .paper-cylinder{background:linear-gradient(180deg,#3d3730 0%,#63594e 1
 @keyframes carriageReturn{0%{transform:translateX(-5px)}35%{transform:translateX(5px)}100%{transform:translateX(0)}}
 
 .tl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.tl-canvas-wrap{padding:22px 18px 26px;min-height:300px;background:radial-gradient(ellipse at 10% 0%,var(--surface) 0%,transparent 55%),var(--bg);border:1px solid var(--line);border-radius:18px;position:relative;overflow-x:auto;overflow-y:visible;overscroll-behavior-x:contain;box-shadow:var(--shadow)}
-.tl-board{position:relative;width:max-content;min-width:100%;padding:12px 10px 18px}
-.tl-svg{position:absolute;top:0;left:0;pointer-events:none;z-index:1;overflow:visible}
-.tl-tracks{position:relative;z-index:2;display:flex;flex-direction:column;gap:15px}
-.tl-track{min-height:142px;display:grid;grid-template-columns:142px auto;align-items:stretch;gap:14px;padding:10px 14px 10px 10px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
-.tl-track-label{position:relative;width:auto;margin:0;align-self:center;padding:10px 9px;background:var(--surface-soft);border:1px solid var(--line);border-radius:11px;flex-shrink:0}
+.tl-canvas-wrap{padding:22px 18px 28px;min-height:320px;background:radial-gradient(ellipse at 10% 0%,var(--surface) 0%,transparent 55%),var(--bg);border:1px solid var(--line);border-radius:18px;position:relative;overflow-x:auto;overflow-y:visible;overscroll-behavior-x:contain;box-shadow:var(--shadow)}
+.tl-board{position:relative;width:max-content;min-width:100%;padding:14px 28px 22px 12px}
+.tl-svg{position:absolute;top:0;left:0;pointer-events:none;z-index:6;overflow:visible}
+.tl-tracks{position:relative;z-index:2;display:flex;flex-direction:column;gap:18px}
+.tl-track{min-height:152px;display:grid;grid-template-columns:152px minmax(0,1fr);align-items:stretch;gap:14px;padding:10px 14px 10px 10px;border-radius:14px;background:var(--paper);border:1px solid var(--line);transition:border-color .15s,background .15s}
+.tl-track.drag-over{border-color:var(--accent);background:var(--surface-soft)}
+.tl-track-label{position:relative;width:auto;margin:0;align-self:center;padding:10px 9px;background:var(--surface-soft);border:1px solid var(--line);border-radius:11px;flex-shrink:0;z-index:3}
 .tl-track-name{font:700 12px/1.35 system-ui;color:var(--ink);display:flex;align-items:center;gap:6px}
 .tl-track-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 3px #ffffff55}
-.tl-lane-grid{position:relative;display:flex;align-items:center;gap:22px;min-height:118px;flex-wrap:nowrap}
-.tl-lane-grid:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed var(--line);opacity:.9;z-index:0}
-.tl-lane-cell{min-width:220px;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;position:relative;z-index:2;flex-shrink:0}
-.tl-node{position:relative;z-index:4;width:var(--node-w, 220px);max-width:760px;padding:10px 12px 9px;border:1px solid color-mix(in srgb,var(--node-color) 48%,var(--line));border-left:4px solid var(--node-color);border-radius:5px 12px 12px 5px;background:var(--surface);box-shadow:0 4px 11px #00000018;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,width .16s ease}
-.tl-node:hover{transform:translateY(-3px);box-shadow:0 8px 17px #00000028}
-.tl-node.linking-source{outline:2px solid #bd9250;box-shadow:0 0 0 5px #bd92501f,0 8px 18px #4c392421}
+.tl-lane-stage{position:relative;min-height:128px;border-radius:10px;background-image:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 44px);background-size:44px 100%}
+.tl-lane-stage:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed var(--margin-line);opacity:.85;z-index:0}
+.tl-node{position:absolute;top:10px;z-index:4;width:var(--node-w, 220px);max-width:760px;padding:9px 11px 8px;border:1px solid color-mix(in srgb,var(--node-color) 55%,var(--line));border-left:4px solid var(--node-color);border-radius:5px 12px 12px 5px;background:var(--surface);box-shadow:0 5px 14px #00000022;cursor:grab;user-select:none;transition:box-shadow .16s ease,border-color .16s ease,width .16s ease}
+.tl-node:active{cursor:grabbing}
+.tl-node:hover{box-shadow:0 9px 20px #00000030;border-color:var(--node-color)}
+.tl-node.dragging{opacity:.88;z-index:10;box-shadow:0 14px 26px #00000040}
+.tl-node.linking-source{outline:2px solid #d49b35;box-shadow:0 0 0 5px #d49b3533,0 8px 18px #4c392428}
 .tl-node-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.tl-node-time{font-size:9px;letter-spacing:.11em;color:#987e60;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-node-time{font-size:9px;letter-spacing:.1em;color:var(--sheet-meta);font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tl-node-len-mini{display:inline-flex;gap:2px;flex-shrink:0}
 .tl-len-chip{border:1px solid var(--line);background:var(--surface-soft);color:var(--muted);border-radius:5px;padding:1px 5px;font:700 9px/1.2 system-ui}
 .tl-len-chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
-.tl-node-title{font:600 14px/1.25 Georgia,serif;color:var(--ink);margin:4px 0 4px;overflow-wrap:anywhere}
-.tl-node-desc{font:11px/1.45 system-ui;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tl-node-actions{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px;margin-top:8px;gap:4px;position:relative;z-index:2}
-.tl-node-actions .btn{font-size:10px!important}
-.tl-empty-lane{color:var(--muted);font:italic 12px Georgia,serif;padding:12px 0;position:relative;z-index:1}
+.tl-node-title{font:600 14px/1.25 Georgia,serif;color:var(--ink);margin:4px 0 3px;overflow-wrap:anywhere}
+.tl-node-desc{font:11px/1.4 system-ui;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tl-node-actions{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:5px;margin-top:7px;gap:3px;position:relative;z-index:2;flex-wrap:wrap}
+.tl-node-actions .btn{font-size:10px!important;padding:2px 6px!important}
+.tl-empty-lane{color:var(--muted);font:italic 12px Georgia,serif;padding:14px 12px;position:relative;z-index:1}
 
 .entry-card{
   background:var(--paper);border:1px solid var(--line);border-radius:16px;
@@ -470,10 +489,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
   .t-key{height:36px;font-size:11px}
   .typebar-rack{height:68px}
   .typebar{height:53px}
-  .tl-track{grid-template-columns:112px auto;gap:9px;padding:8px}
+  .tl-track{grid-template-columns:112px minmax(0,1fr);gap:9px;padding:8px}
   .tl-track-label{padding:8px 6px}
-  .tl-node{padding:9px;max-width:440px}
-  .tl-lane-grid{gap:16px}
+  .tl-node{padding:8px;max-width:440px}
 }
 </style>
 </head>
@@ -586,7 +604,6 @@ function playKeySound(){
   } catch (e) {}
 }
 
-// --- ГОЛОСОВОЙ ВВОД И РАСШИФРОВКА АУДИО ---
 let activeDictation = {
   recognition: null,
   targetId: null,
@@ -973,6 +990,8 @@ const TL_LENGTH_PRESETS = {
   l: 310,
   xl: 420
 };
+const TL_PX_PER_UNIT = 2.2;
+const TL_MIN_POS = 0;
 const GIST_FILE = "fable-data.json";
 
 function normalizeEventWidth(ev){
@@ -982,6 +1001,12 @@ function normalizeEventWidth(ev){
   const preset = TL_LENGTH_PRESETS[ev.lengthPreset];
   if (typeof preset === "number") return preset;
   return TL_LENGTH_PRESETS.m;
+}
+
+function getEventPos(ev){
+  if (typeof ev.pos === "number" && !Number.isNaN(ev.pos)) return Math.max(0, ev.pos);
+  if (typeof ev.order === "number" && !Number.isNaN(ev.order)) return Math.max(0, ev.order * 10);
+  return 0;
 }
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -1098,13 +1123,17 @@ function normalizeState(s){
       locations: normalizeLoreList(b.locations),
       world: normalizeLoreList(b.world),
       tracks: Array.isArray(b.tracks) && b.tracks.length ? b.tracks : defaultTracks(),
-      timeline: Array.isArray(b.timeline) ? b.timeline.map((ev, idx) => ({
-        ...ev,
-        trackId: ev.trackId || "main",
-        order: typeof ev.order === "number" ? ev.order : idx * 10,
-        width: normalizeEventWidth(ev),
-        links: Array.isArray(ev.links) ? ev.links : []
-      })) : [],
+      timeline: Array.isArray(b.timeline) ? b.timeline.map((ev, idx) => {
+        const pos = getEventPos(ev);
+        return {
+          ...ev,
+          trackId: ev.trackId || "main",
+          pos,
+          order: pos,
+          width: normalizeEventWidth(ev),
+          links: Array.isArray(ev.links) ? ev.links : []
+        };
+      }) : [],
       updated: b.updated || 0
     };
   }) : [defaultBook()];
@@ -1533,7 +1562,6 @@ function render(){
   else renderSettings(root);
 }
 
-// --- ОТДЕЛЬНЫЙ РЕЖИМ ПИСЬМА ---
 function renderWritingStudio(root){
   const b = activeBook();
   activeChapter(b);
@@ -1692,7 +1720,6 @@ function renderBookWorkspace(container, b){
   else renderLoreTab(bodyEl, b, bookTab);
 }
 
-// --- ГЛАВЫ, ПОМЕТКИ НА ПОЛЯХ И ПЕЧАТНАЯ МАШИНКА ---
 function addChapter(){
   const b = activeBook();
   activeChapter(b);
@@ -1845,8 +1872,10 @@ function locateMarginQuote(noteId){
     len = note.end - note.start;
   }
   if (idx >= 0 && len > 0) {
-    ta.focus();
+    ta.focus({ preventScroll: true });
     ta.setSelectionRange(idx, idx + len);
+    const approxLine = val.slice(0, idx).split("\n").length - 1;
+    ta.scrollTop = Math.max(0, approxLine * 33 - ta.clientHeight * 0.35);
   } else {
     openMarginNoteModal(noteId);
   }
@@ -2040,31 +2069,31 @@ function renderTypewriter(container, b){
     assembly._feedTimer = setTimeout(() => assembly.classList.remove("advancing"), 150);
   }
 
+  let isSyncingScroll = false;
+  function keepTextAtBottom(){
+    if (!ta || isSyncingScroll) return;
+    isSyncingScroll = true;
+    if (stack) stack.scrollTop = 0;
+    const caretAtEnd = (ta.selectionStart ?? ta.value.length) >= ta.value.length - 1;
+    if (caretAtEnd) {
+      ta.scrollTop = ta.scrollHeight;
+    }
+    requestAnimationFrame(() => {
+      isSyncingScroll = false;
+    });
+  }
+
   function insertFromPhysicalKey(key){
-    ta.focus();
+    ta.focus({ preventScroll: true });
     const start = ta.selectionStart ?? ta.value.length;
     const end = ta.selectionEnd ?? start;
     const value = key === "SPACE" ? " " : key;
     ta.setRangeText(value, start, end, "end");
     ta.dispatchEvent(new Event("input", {bubbles:true}));
+    keepTextAtBottom();
     playKeySound();
     triggerBailStrike();
     flashKey(value);
-  }
-
-  function syncTextareaHeight(keepScroll=true){
-    const prevTop = stack ? stack.scrollTop : 0;
-    const prevHeight = ta.offsetHeight;
-    ta.style.height = "auto";
-    const nextHeight = Math.max(240, ta.scrollHeight);
-    if (Math.abs(nextHeight - prevHeight) > 1) {
-      ta.style.height = nextHeight + "px";
-    } else {
-      ta.style.height = prevHeight + "px";
-    }
-    if (keepScroll && stack) {
-      stack.scrollTop = prevTop;
-    }
   }
 
   function updateStats(){
@@ -2085,7 +2114,7 @@ function renderTypewriter(container, b){
     }
     b.updated = Date.now();
     updateStats();
-    syncTextareaHeight(true);
+    keepTextAtBottom();
 
     clearTimeout(saveDebounce);
     saveDebounce = setTimeout(() => save(), 220);
@@ -2107,6 +2136,7 @@ function renderTypewriter(container, b){
         animateCarriageReturn();
         animatePaperFeed();
       }
+      requestAnimationFrame(keepTextAtBottom);
     }
   });
   container.querySelectorAll(".t-key").forEach(keyEl => {
@@ -2118,7 +2148,7 @@ function renderTypewriter(container, b){
   ta.addEventListener("input", persistManuscript);
 
   updateStats();
-  syncTextareaHeight(false);
+  if (stack) stack.scrollTop = 0;
 }
 
 function toggleFocusHighlight(){
@@ -2132,7 +2162,6 @@ function toggleTypeSound(){
   render();
 }
 
-// --- ТАЙМЛАЙН ---
 function setTimelineEventWidth(id, width){
   const wrap = document.querySelector(".tl-canvas-wrap");
   if (wrap) savedTimelineScrollLeft = wrap.scrollLeft;
@@ -2146,12 +2175,42 @@ function setTimelineEventWidth(id, width){
   render();
 }
 
+function nudgeTimelineEvent(id, deltaPos=0, deltaTrack=0){
+  const wrap = document.querySelector(".tl-canvas-wrap");
+  if (wrap) savedTimelineScrollLeft = wrap.scrollLeft;
+  const b = activeBook();
+  b.tracks = b.tracks || defaultTracks();
+  const ev = (b.timeline || []).find(x => x.id === id);
+  if (!ev) return;
+
+  if (deltaPos) {
+    ev.pos = Math.max(TL_MIN_POS, Math.round(getEventPos(ev) + deltaPos));
+    ev.order = ev.pos;
+  }
+  if (deltaTrack && b.tracks.length > 1) {
+    const curIdx = Math.max(0, b.tracks.findIndex(t => t.id === ev.trackId));
+    const nextIdx = Math.max(0, Math.min(b.tracks.length - 1, curIdx + deltaTrack));
+    ev.trackId = b.tracks[nextIdx].id;
+  }
+  ev.updated = Date.now();
+  b.updated = Date.now();
+  save();
+  render();
+}
+
 function renderTimelineGraph(container, b){
   b.tracks = b.tracks || defaultTracks();
   b.timeline = b.timeline || [];
 
-  const sortedEvents = [...b.timeline].sort((a,c) => (a.order ?? 0) - (c.order ?? 0));
-  const timePoints = [...new Set(sortedEvents.map(e => Number(e.order ?? 0)))].sort((a,c) => a-c);
+  const events = b.timeline.map(ev => {
+    const pos = getEventPos(ev);
+    const w = normalizeEventWidth(ev);
+    const leftPx = 12 + Math.round(pos * TL_PX_PER_UNIT);
+    return { ev, pos, w, leftPx, rightPx: leftPx + w };
+  });
+
+  const maxRightPx = events.reduce((m, item) => Math.max(m, item.rightPx), 760);
+  const laneWidthPx = Math.max(760, maxRightPx + 120);
 
   container.innerHTML = `
     <div class="tl-toolbar">
@@ -2165,56 +2224,64 @@ function renderTimelineGraph(container, b){
       <span class="sub" style="margin:0">
         ${linkingFromId
           ? "Нажми на второе событие, чтобы провести или убрать линию связи"
-          : "Длину каждого события можно менять кнопками S / M / L / XL или в редакторе"}
+          : "Тяни карточку влево/вправо или между дорожками · пропускай любые интервалы · длина S / M / L / XL"}
       </span>
     </div>
 
     <div class="tl-canvas-wrap" id="tlCanvasWrap">
-      <div class="tl-board" id="tlBoard">
+      <div class="tl-board" id="tlBoard" style="min-width:${laneWidthPx + 190}px">
         <svg class="tl-svg" id="tlSvg"></svg>
         <div class="tl-tracks">
-          ${b.tracks.map(tr => {
-            const evs = sortedEvents.filter(e => e.trackId === tr.id);
+          ${b.tracks.map((tr, trIdx) => {
+            const trackItems = events
+              .filter(item => item.ev.trackId === tr.id)
+              .sort((a,c) => a.pos - c.pos);
+
+            let rowTop = 10;
+            const laidOut = trackItems.map(item => {
+              const topPx = rowTop;
+              rowTop += 116;
+              return { ...item, topPx };
+            });
+            const stageHeight = Math.max(132, rowTop + 12);
+
             return `<div class="tl-track" data-track-id="${tr.id}">
               <div class="tl-track-label">
                 <div class="tl-track-name">
                   <span class="tl-track-dot" style="background:${tr.color || TRACK_COLORS[0]}"></span>
                   <span>${esc(tr.name)}</span>
                 </div>
-                <div style="margin-top:7px;display:flex;gap:4px">
+                <div style="margin-top:7px;display:flex;gap:4px;flex-wrap:wrap">
                   <button class="btn ghost sm" style="padding:3px 7px;font-size:10px" onclick="editTimelineEvent(null, '${tr.id}')">+ узел</button>
                   ${b.tracks.length > 1 ? `<button class="btn ghost sm" style="padding:3px 7px;font-size:10px" onclick="removeTimelineTrack('${tr.id}')">✕</button>` : ""}
                 </div>
               </div>
-              <div class="tl-lane-grid">
-                ${timePoints.map(point => {
-                  const pointEvents = evs.filter(e => Number(e.order ?? 0) === point);
-                  if (!pointEvents.length) return "";
-                  return `<div class="tl-lane-cell" data-time-point="${point}">
-                    ${pointEvents.map(ev => {
-                      const isSrc = linkingFromId === ev.id;
-                      const w = normalizeEventWidth(ev);
-                      return `<div class="tl-node ${isSrc ? "linking-source" : ""}" id="tl-node-${ev.id}" style="--node-color:${tr.color || "var(--accent)"};--node-w:${w}px" onclick="handleTimelineNodeClick('${ev.id}')">
-                        <div class="tl-node-top">
-                          <span class="tl-node-time">${esc(ev.date || "Точка " + (ev.order ?? 0))}</span>
-                          <span class="tl-node-len-mini" onclick="event.stopPropagation()" title="Длина события">
-                            ${Object.entries(TL_LENGTH_PRESETS).map(([code, px]) => `
-                              <button type="button" class="tl-len-chip ${Math.abs(w - px) <= 15 ? "active" : ""}" onclick="setTimelineEventWidth('${ev.id}', ${px})">${code.toUpperCase()}</button>
-                            `).join("")}
-                          </span>
-                        </div>
-                        <div class="tl-node-title">${esc(ev.title || ev.name || "Событие")}</div>
-                        ${ev.desc ? `<div class="tl-node-desc">${esc(ev.desc)}</div>` : ""}
-                        <div class="tl-node-actions" onclick="event.stopPropagation()">
-                          <button class="btn ghost sm" style="padding:3px 7px;font-size:10px" onclick="startLinkFrom('${ev.id}')">⛓ Связь</button>
-                          <button class="btn secondary sm" style="padding:3px 7px;font-size:10px" onclick="editTimelineEvent('${ev.id}')">✎</button>
-                          <button class="btn danger sm" style="padding:3px 7px;font-size:10px" onclick="deleteTimelineEvent('${ev.id}')">✕</button>
-                        </div>
-                      </div>`;
-                    }).join("")}
+              <div class="tl-lane-stage" data-track-id="${tr.id}" style="width:${laneWidthPx}px;height:${stageHeight}px">
+                ${laidOut.map(({ ev, pos, w, leftPx, topPx }) => {
+                  const isSrc = linkingFromId === ev.id;
+                  return `<div class="tl-node ${isSrc ? "linking-source" : ""}" id="tl-node-${ev.id}" data-ev-id="${ev.id}" style="--node-color:${tr.color || "var(--accent)"};--node-w:${w}px;left:${leftPx}px;top:${topPx}px">
+                    <div class="tl-node-top">
+                      <span class="tl-node-time">${esc(ev.date || "Поз. " + pos)}</span>
+                      <span class="tl-node-len-mini" title="Длина события">
+                        ${Object.entries(TL_LENGTH_PRESETS).map(([code, px]) => `
+                          <button type="button" class="tl-len-chip ${Math.abs(w - px) <= 15 ? "active" : ""}" onclick="setTimelineEventWidth('${ev.id}', ${px})">${code.toUpperCase()}</button>
+                        `).join("")}
+                      </span>
+                    </div>
+                    <div class="tl-node-title">${esc(ev.title || ev.name || "Событие")}</div>
+                    ${ev.desc ? `<div class="tl-node-desc">${esc(ev.desc)}</div>` : ""}
+                    <div class="tl-node-actions">
+                      <button type="button" class="btn ghost sm" title="Сдвинуть влево" onclick="nudgeTimelineEvent('${ev.id}', -20, 0)">←</button>
+                      <button type="button" class="btn ghost sm" title="Сдвинуть вправо" onclick="nudgeTimelineEvent('${ev.id}', 20, 0)">→</button>
+                      ${trIdx > 0 ? `<button type="button" class="btn ghost sm" title="Перенести на линию выше" onclick="nudgeTimelineEvent('${ev.id}', 0, -1)">↑</button>` : ""}
+                      ${trIdx < b.tracks.length - 1 ? `<button type="button" class="btn ghost sm" title="Перенести на линию ниже" onclick="nudgeTimelineEvent('${ev.id}', 0, 1)">↓</button>` : ""}
+                      <button type="button" class="btn ghost sm" onclick="startLinkFrom('${ev.id}')">⛓</button>
+                      <button type="button" class="btn secondary sm" onclick="editTimelineEvent('${ev.id}')">✎</button>
+                      <button type="button" class="btn danger sm" onclick="deleteTimelineEvent('${ev.id}')">✕</button>
+                    </div>
                   </div>`;
                 }).join("")}
-                ${!evs.length ? `<div class="tl-empty-lane">Пустая ветка — добавь сюда событие</div>` : ""}
+                ${!laidOut.length ? `<div class="tl-empty-lane">Свободная дорожка — добавь событие или перетащи сюда узел с другой линии</div>` : ""}
               </div>
             </div>`;
           }).join("")}
@@ -2231,7 +2298,86 @@ function renderTimelineGraph(container, b){
     }, { passive: true });
   }
 
+  attachTimelineDragHandlers(b);
   requestAnimationFrame(() => drawTimelineLinks(b));
+}
+
+function attachTimelineDragHandlers(b){
+  const board = document.getElementById("tlBoard");
+  if (!board) return;
+
+  board.querySelectorAll(".tl-node").forEach(nodeEl => {
+    nodeEl.addEventListener("pointerdown", e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.target.closest("button")) return;
+
+      const evId = nodeEl.dataset.evId;
+      const ev = (b.timeline || []).find(x => x.id === evId);
+      if (!ev) return;
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origLeft = parseFloat(nodeEl.style.left) || 12;
+      const origTop = parseFloat(nodeEl.style.top) || 10;
+      const origTrackId = ev.trackId;
+      let moved = false;
+      let targetTrackId = origTrackId;
+
+      nodeEl.setPointerCapture(e.pointerId);
+      nodeEl.classList.add("dragging");
+
+      const onMove = moveEv => {
+        const dx = moveEv.clientX - startX;
+        const dy = moveEv.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) > 5) moved = true;
+        if (!moved) return;
+
+        const nextLeft = Math.max(12, origLeft + dx);
+        nodeEl.style.left = nextLeft + "px";
+        nodeEl.style.top = (origTop + dy) + "px";
+
+        board.querySelectorAll(".tl-track").forEach(trEl => {
+          const r = trEl.getBoundingClientRect();
+          const insideY = moveEv.clientY >= r.top && moveEv.clientY <= r.bottom;
+          trEl.classList.toggle("drag-over", insideY);
+          if (insideY) targetTrackId = trEl.dataset.trackId;
+        });
+
+        drawTimelineLinks(b);
+      };
+
+      const finishDrag = upEv => {
+        nodeEl.removeEventListener("pointermove", onMove);
+        nodeEl.removeEventListener("pointerup", finishDrag);
+        nodeEl.removeEventListener("pointercancel", finishDrag);
+        nodeEl.classList.remove("dragging");
+        board.querySelectorAll(".tl-track").forEach(trEl => trEl.classList.remove("drag-over"));
+
+        if (!moved) {
+          handleTimelineNodeClick(evId);
+          return;
+        }
+
+        const dx = (upEv.clientX ?? startX) - startX;
+        const nextLeft = Math.max(12, origLeft + dx);
+        const newPos = Math.max(TL_MIN_POS, Math.round((nextLeft - 12) / TL_PX_PER_UNIT));
+        ev.pos = newPos;
+        ev.order = newPos;
+        ev.trackId = targetTrackId;
+        ev.updated = Date.now();
+        b.updated = Date.now();
+
+        const wrap = document.getElementById("tlCanvasWrap");
+        if (wrap) savedTimelineScrollLeft = wrap.scrollLeft;
+        save();
+        render();
+      };
+
+      nodeEl.addEventListener("pointermove", onMove);
+      nodeEl.addEventListener("pointerup", finishDrag);
+      nodeEl.addEventListener("pointercancel", finishDrag);
+    });
+  });
 }
 
 function drawTimelineLinks(b){
@@ -2246,7 +2392,11 @@ function drawTimelineLinks(b){
   svg.style.height = h + "px";
 
   const bRect = board.getBoundingClientRect();
-  let paths = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#98745a"/></marker></defs>`;
+  let paths = `<defs>
+    <marker id="tlArrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 11 6 L 0 10.5 z" fill="var(--accent)"/>
+    </marker>
+  </defs>`;
 
   for (const ev of (b.timeline || [])) {
     const fromEl = document.getElementById("tl-node-" + ev.id);
@@ -2263,12 +2413,14 @@ function drawTimelineLinks(b){
       const y2 = r2.top - bRect.top + r2.height / 2;
 
       const direction = x2 >= x1 ? 1 : -1;
-      const span = Math.max(42, Math.abs(x2 - x1) * 0.42);
+      const span = Math.max(48, Math.abs(x2 - x1) * 0.45);
       const bendX = x1 + direction * span;
-      const d = Math.abs(y2-y1) < 8
-        ? `M ${x1} ${y1} C ${x1+span*.45} ${y1-18}, ${x2-span*.45} ${y2-18}, ${x2} ${y2}`
+      const d = Math.abs(y2 - y1) < 8
+        ? `M ${x1} ${y1} C ${x1 + span * 0.45} ${y1 - 24}, ${x2 - span * 0.45} ${y2 - 24}, ${x2} ${y2}`
         : `M ${x1} ${y1} C ${bendX} ${y1}, ${bendX} ${y2}, ${x2} ${y2}`;
-      paths += `<path d="${d}" fill="none" stroke="#98745a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)" opacity="0.88"/>`;
+
+      paths += `<path d="${d}" fill="none" stroke="var(--paper)" stroke-width="5.5" stroke-linecap="round" opacity="0.85"/>`;
+      paths += `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tlArrow)"/>`;
     }
   }
   svg.innerHTML = paths;
@@ -2349,16 +2501,18 @@ function applyModalWidthPreset(px){
 function editTimelineEvent(id=null, presetTrackId=null){
   const b = activeBook();
   b.tracks = b.tracks || defaultTracks();
+  const maxPos = (b.timeline || []).reduce((m, e) => Math.max(m, getEventPos(e)), 0);
   const ev = id ? b.timeline.find(x => x.id === id) : {
     title: "",
     date: "",
     trackId: presetTrackId || b.tracks[0].id,
-    order: (b.timeline.length + 1) * 10,
+    pos: b.timeline.length ? maxPos + 120 : 20,
     width: TL_LENGTH_PRESETS.m,
     desc: "",
     links: []
   };
   const currentWidth = normalizeEventWidth(ev);
+  const currentPos = getEventPos(ev);
   const otherEvents = b.timeline.filter(x => x.id !== id);
 
   openModal(`
@@ -2372,8 +2526,8 @@ function editTimelineEvent(id=null, presetTrackId=null){
         <select id="tlTrack">${b.tracks.map(t => `<option value="${t.id}" ${ev.trackId===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select>
       </div>
       <div>
-        <label>Позиция по времени (число)</label>
-        <input id="tlOrder" type="number" value="${ev.order ?? 10}">
+        <label>Позиция на шкале (любой отступ / пропуск)</label>
+        <input id="tlPos" type="number" min="0" step="10" value="${currentPos}">
       </div>
     </div>
     <div class="row">
@@ -2414,7 +2568,7 @@ function saveTimelineEvent(id){
   const b = activeBook();
   const title = document.getElementById("tlTitle").value.trim() || "Событие";
   const trackId = document.getElementById("tlTrack").value;
-  const order = Number(document.getElementById("tlOrder").value) || 0;
+  const pos = Math.max(TL_MIN_POS, Number(document.getElementById("tlPos")?.value) || 0);
   const width = Math.max(150, Math.min(760, Math.round(Number(document.getElementById("tlWidth")?.value) || TL_LENGTH_PRESETS.m)));
   const date = document.getElementById("tlDate").value.trim();
   const desc = document.getElementById("tlDesc").value;
@@ -2423,9 +2577,9 @@ function saveTimelineEvent(id){
   b.timeline = b.timeline || [];
   if (id) {
     const found = b.timeline.find(x => x.id === id);
-    if (found) Object.assign(found, { title, name: title, trackId, order, width, date, desc, links, updated: Date.now() });
+    if (found) Object.assign(found, { title, name: title, trackId, pos, order: pos, width, date, desc, links, updated: Date.now() });
   } else {
-    b.timeline.push({ id: uid(), title, name: title, trackId, order, width, date, desc, links, updated: Date.now() });
+    b.timeline.push({ id: uid(), title, name: title, trackId, pos, order: pos, width, date, desc, links, updated: Date.now() });
   }
   b.updated = Date.now();
   save(); closeModal(); render(); toast("Таймлайн обновлён");
@@ -2440,7 +2594,6 @@ function deleteTimelineEvent(id){
   save(); render();
 }
 
-// --- ПЕРСОНАЖИ / ЛОКАЦИИ / МИР ---
 const LORE_META = {
   characters: {
     title: "Персонажи",
@@ -2673,7 +2826,6 @@ function deleteLoreItem(kind, id){
   save(); render();
 }
 
-// --- КНИГИ: СОЗДАНИЕ И ОБЛОЖКА ---
 function editBook(id=null){
   const b = id ? state.books.find(x => x.id === id) : { title:"", author:"", synopsis:"", coverColor: COVER_COLORS[0], coverImage:"" };
   selectedCoverColor = b.coverColor || COVER_COLORS[0];
@@ -2734,7 +2886,6 @@ function deleteBook(id){
   save(); render();
 }
 
-// --- ЛИСТОЧКИ И СОРТИРОВКА ---
 function attachOptions(chosenType="", chosenId=""){
   const opts = [`<option value="">Без привязки (просто идея)</option>`];
   for (const b of state.books){
@@ -2960,7 +3111,6 @@ function searchLibrary(q){
   grid.innerHTML = items.map(sheetCard).join("") || `<div class="empty">Ничего не найдено.</div>`;
 }
 
-// --- НАСТРОЙКИ И СИНХРОНИЗАЦИЯ ---
 function renderSettings(root){
   const cfg = getSyncCfg();
   root.innerHTML = heading("НАСТРОЙКИ", "Оформление и синхронизация", "Облако через GitHub Gist, ночной режим, цвета и резервные копии.") +
