@@ -1,0 +1,2042 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#292621">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>FABLE — студия писателя</title>
+<link id="pwa-manifest" rel="manifest">
+<style>
+:root{
+  --bg:#f3eee5;--paper:#fffaf1;--ink:#332d27;--muted:#81766a;
+  --accent:#8b5360;--line:#e3d9ca;--shadow:0 12px 35px #382b1b12;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+
+.top{background:#292621;color:#f5ead8;padding:15px max(18px,calc((100vw - 1240px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:15;box-shadow:0 4px 18px #0002}
+.logo{font-family:Georgia,serif;font-size:26px;letter-spacing:.04em;line-height:1.05}
+.logo small{display:block;font:10px system-ui;letter-spacing:.2em;color:#cbb99d;margin-top:2px}
+.topright{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tagline{font-size:12px;color:#d5c7b1;margin-right:4px}
+.sync-pill{background:#3a352e;border:1px solid #524b41;color:#f5ead8;border-radius:999px;padding:7px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.sync-pill:hover{background:#474138}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#8e857a}
+.sync-dot.ok{background:#7db388}.sync-dot.busy{background:#e2b458}.sync-dot.err{background:#d96b66}
+
+.wrap{max-width:1240px;margin:auto;padding:20px 18px 80px}
+.nav{display:flex;gap:8px;overflow:auto;padding-bottom:6px;margin-bottom:20px}
+.nav button{white-space:nowrap;border:1px solid var(--line);background:#fff9ef;color:#5f554b;border-radius:999px;padding:10px 15px;font-size:13px}
+.nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.eyebrow{font-size:10px;letter-spacing:.18em;color:var(--muted);font-weight:700}
+.head h1{font:30px Georgia,serif;margin:4px 0 0}
+.sub{color:var(--muted);font-size:13px;margin-top:5px}
+
+.btn{border:0;border-radius:12px;padding:10px 15px;background:var(--accent);color:#fff;font-weight:650;font-size:13px;box-shadow:0 4px 12px #8b536025;display:inline-flex;align-items:center;gap:6px}
+.btn.secondary{background:#e9dfd1;color:#51463b;box-shadow:none}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);box-shadow:none}
+.btn.danger{background:#a95854}
+.btn.green{background:#64816b}
+.btn.sm{padding:7px 11px;font-size:12px;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+
+.sheet{
+  position:relative;border-radius:12px 12px 14px 4px;
+  padding:16px 16px 14px;background:var(--sheet,#fffaf0);color:#3c3229;
+  box-shadow:0 6px 18px #382b1b12, inset 0 -2px 0 #00000008;
+  border:1px solid #00000010;border-top:4px solid var(--accent);
+  transition:transform .18s,box-shadow .18s;cursor:pointer;display:flex;flex-direction:column;gap:8px
+}
+.sheet:hover{transform:translateY(-2px);box-shadow:0 12px 24px #382b1b1c}
+.sheet-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6e6052}
+.sheet h3{font:19px/1.25 Georgia,serif;margin:0;overflow-wrap:anywhere}
+.sheet p{font:13px/1.55 Georgia,serif;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#4a3f35}
+.sheet img{width:100%;max-height:145px;object-fit:cover;border-radius:8px}
+.stars{color:#a47b38;letter-spacing:1.5px;font-size:13px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:4px}
+.chip{border-radius:999px;padding:4px 8px;font-size:10px;background:#ffffff99;border:1px solid #00000010;color:#574b40}
+.chip.link{background:#2926210e;font-weight:600}
+
+.book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.book-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .18s}
+.book-card:hover{transform:translateY(-3px)}
+.book-cover{height:175px;background:#dfd3c0 center/cover no-repeat;position:relative;display:flex;align-items:flex-end;padding:14px;color:#fff}
+.book-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 25%,#1e1915c9 100%)}
+.book-cover-inner{position:relative;z-index:1;width:100%}
+.book-cover h3{font:22px/1.2 Georgia,serif;margin:0;color:#fff}
+.book-cover small{font-size:11px;color:#e7dccb;display:block;margin-top:3px}
+.book-body{padding:14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.book-synopsis{font-size:13px;line-height:1.5;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.book-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+
+.book-bar{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:var(--shadow)}
+.subnav{display:flex;gap:7px;overflow:auto;padding-bottom:4px;margin-bottom:16px}
+.subnav button{white-space:nowrap;border:1px solid var(--line);background:#fffdf8;color:#5c5147;border-radius:10px;padding:8px 13px;font-size:13px}
+.subnav button.active{background:#292621;border-color:#292621;color:#f5ead8}
+
+/* --- ГЛАВЫ КНИГИ --- */
+.chapter-strip{
+  display:flex;align-items:center;gap:8px;overflow:auto;
+  padding:8px 10px;margin-bottom:12px;
+  background:var(--paper);border:1px solid var(--line);border-radius:14px
+}
+.chapter-pill{
+  white-space:nowrap;border:1px solid #dfd3c0;background:#fffdf8;color:#52463b;
+  border-radius:10px;padding:7px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px
+}
+.chapter-pill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
+.chapter-words{font-size:10px;opacity:.78}
+
+/* --- ПЕЧАТНАЯ МАШИНКА: СТАРТ ТЕКСТА У СКОБ + СТУК СКОБ ПО БУМАГЕ --- */
+.typewriter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:16px}
+.tw-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.machine-assembly{max-width:900px;margin:0 auto;position:relative;filter:drop-shadow(0 22px 24px rgba(30,22,15,.16))}
+.paper-sheet{width:82%;height:440px;margin:0 auto -5px;position:relative;z-index:2;background:repeating-linear-gradient(0deg,transparent 0 31px,rgba(117,99,75,.045) 32px),radial-gradient(ellipse at 50% 0%,#fffefa 0%,#fffdf7 55%,#f0e5d3 100%);border:1px solid #d6c9b5;border-bottom:0;border-radius:3px 3px 0 0;padding:22px 34px 15px;box-shadow:0 -7px 22px #382b1b18,inset 0 0 28px #9b806018;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.paper-sheet:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(130,105,73,.035) 4px)}
+.machine-beam{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:94%;height:185px;background:radial-gradient(ellipse at 50% 100%,rgba(255,232,168,.48),rgba(255,241,198,.16) 52%,transparent 80%);pointer-events:none;z-index:2;opacity:0;transition:opacity .25s}
+.machine-assembly.lit .machine-beam{opacity:1}
+.machine-assembly.lit .tw-chapter-title,.machine-assembly.lit .tw-textarea{text-shadow:0 0 9px rgba(255,224,140,.22)}
+.tw-footer-meta{position:relative;z-index:3;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #d9cdbb;font:11px Georgia,serif;color:#877967}
+.tw-upward-stack{position:relative;z-index:3;flex:1;min-height:0;display:flex;flex-direction:column-reverse;justify-content:flex-start;gap:10px;overflow-y:auto;padding-right:2px}
+.tw-textarea{width:100%;min-height:48px;border:0;background:transparent;font:18px/1.85 "Courier New",monospace;letter-spacing:.015em;color:#302b25;padding:4px 0 2px;margin:0;resize:none;outline:none;flex-shrink:0}
+.tw-chapter-title{width:100%;border:0;border-bottom:1px dashed #cdbda8;background:transparent;font:22px/1.3 Georgia,serif;color:#302b25;padding:0 0 8px;border-radius:0;flex-shrink:0}
+.strike-pulse{position:absolute;bottom:0;left:50%;transform:translateX(-50%) scaleX(.5);width:68%;height:14px;background:radial-gradient(ellipse at 50% 100%,rgba(139,83,96,.28),rgba(255,224,140,.36) 55%,transparent 80%);opacity:0;pointer-events:none;z-index:3;transition:opacity .08s,transform .08s}
+.machine-assembly.striking .strike-pulse{opacity:1;transform:translateX(-50%) scaleX(1.04)}
+.roller-bail{position:relative;z-index:5;margin:0 auto -7px;width:89%;height:24px;background:linear-gradient(180deg,#eee9df 0%,#aaa398 18%,#625d56 48%,#37332e 55%,#9b9387 82%,#d1c9bd 100%);border:1px solid #514b43;border-radius:5px;box-shadow:0 4px 7px #0006,inset 0 1px 2px #fff9;display:flex;align-items:center;justify-content:space-between;padding:0 15px}
+.bail-clip{width:25px;height:26px;margin-top:-3px;border-radius:4px;background:linear-gradient(135deg,#d4ccbf 0%,#91887b 48%,#50493f 100%);border:1px solid #39342e;box-shadow:0 2px 4px #0008,inset 0 1px 2px #ffffff38}
+.bail-label{font:800 8px/1 system-ui;letter-spacing:.2em;color:#e8dfd1;text-shadow:0 1px 2px #000}
+.feed-unit{position:relative;z-index:4;background:linear-gradient(180deg,#3b3732 0%,#211e1a 55%,#141210 100%);border:1px solid #514a40;border-radius:9px 9px 15px 15px;padding:12px 17px 14px;box-shadow:0 11px 22px #17120e55,inset 0 1px 0 #ffffff28}
+.feed-unit:before{content:"";position:absolute;top:4px;left:8%;right:8%;height:1px;background:#ffffff25}
+.feed-row{display:flex;align-items:center;gap:10px}
+.platen-knob{width:29px;height:55px;border-radius:8px;flex-shrink:0;background:repeating-linear-gradient(180deg,transparent 0 5px,rgba(0,0,0,.22) 6px 7px),linear-gradient(90deg,#12100e,#817768 24%,#39332c 52%,#a69b8a 72%,#171411);border:1px solid #6b6256;box-shadow:0 4px 8px #0008,inset 0 0 3px #fff5;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;padding:5px 0}
+.platen-knob span{display:block;width:14px;height:2px;background:#c4b8a6;border-radius:2px;box-shadow:0 1px 1px #000}
+.paper-cylinder-wrap{position:relative;flex:1;height:58px;display:flex;align-items:center;justify-content:center}
+.paper-cylinder{width:94%;height:49px;border-radius:25px;position:relative;overflow:hidden;border:1px solid #9c907f;background:linear-gradient(180deg,#777064 0%,#c9bead 12%,#f8f2e8 28%,#fffdf8 48%,#e6dccd 72%,#a99d8b 94%,#5f584e 100%);box-shadow:inset 0 5px 7px #fff9,inset 0 -6px 9px #453b2f66,0 5px 10px #0007;transition:transform .12s ease}
+.paper-cylinder:before{content:"";position:absolute;inset:5px 12px;border-radius:999px;border-top:1px solid #72665377;border-bottom:1px solid #fff9}
+.paper-cylinder:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 18px,#8c806e12 19px,#fff5 20px,transparent 21px)}
+.machine-body{position:relative;z-index:5;margin-top:12px;padding:15px 20px 21px;color:#efe4d2;background:linear-gradient(180deg,#5a5146 0%,#38332d 10%,#292520 42%,#171512 100%);border:1px solid #5b5145;border-radius:17px 17px 27px 27px;box-shadow:0 22px 38px #1c171266,inset 0 1px 0 #ffffff38,inset 0 -5px 12px #0007;overflow:visible}
+.machine-body:before{content:"";position:absolute;top:5px;left:18px;right:18px;height:2px;border-radius:50%;background:linear-gradient(90deg,transparent,#c6b8a0aa,transparent)}
+.machine-front-plate{display:flex;justify-content:space-between;align-items:center;font:9px system-ui;letter-spacing:.22em;text-transform:uppercase;color:#c5b69e;margin-bottom:13px;padding:0 6px}
+.key-indicator{background:#100f0d;border:1px solid #655b4e;border-radius:6px;padding:4px 9px;font:10px "Courier New",monospace;color:#e9d8b9;box-shadow:inset 0 2px 5px #000a}
+.typebar-rack{height:82px;position:relative;margin:2px 3px 9px;border:1px solid #62594d;border-bottom-color:#171512;border-radius:9px 9px 4px 4px;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#8d8170 0%,#51483d 38%,#29241f 78%),linear-gradient(#62584b,#211e19);box-shadow:inset 0 5px 12px #080706aa,inset 0 1px 2px #fff5,0 2px 3px #0008}
+.typebar-rack:before{content:"";position:absolute;left:5%;right:5%;top:9px;height:7px;border-radius:50%;background:linear-gradient(180deg,#d4c8b5,#6b6257 45%,#211e1a);box-shadow:0 3px 5px #0009}
+.typebar-rack:after{content:"";position:absolute;left:4%;right:4%;bottom:8px;height:9px;border-radius:50%;background:linear-gradient(180deg,#171411,#786e60 45%,#28231e);box-shadow:0 1px 2px #fff3}
+.typebar{position:absolute;bottom:9px;width:4px;height:65px;z-index:2;left:var(--x);transform-origin:50% 100%;transform:rotate(var(--rest));border-radius:3px 3px 1px 1px;background:linear-gradient(90deg,#292a29 0%,#d0c8b9 22%,#77766f 48%,#e0d9ca 70%,#353431 100%);border:1px solid #252421;box-shadow:1px 0 2px #0009;transition:transform .105s cubic-bezier(.2,.8,.25,1)}
+.typebar:before{content:"";position:absolute;top:-5px;left:-3px;width:8px;height:7px;border-radius:2px;background:linear-gradient(135deg,#e9e1d3,#555149 55%,#171614);border:1px solid #292722;box-shadow:0 1px 2px #0009}
+.typebar:after{content:"";position:absolute;bottom:1px;left:0;width:2px;height:12px;background:#d0c5b3aa}
+.typebar.firing{z-index:5;transform:rotate(0deg) translateY(-13px);transition:transform .075s cubic-bezier(.15,.8,.2,1);filter:brightness(1.45)}
+.typebar-return{position:absolute;z-index:1;left:50%;top:7px;width:2px;height:17px;background:linear-gradient(90deg,#a99d8b,#27231e,#c9bdab);box-shadow:0 0 3px #000}
+.machine-body .type-keys{position:relative;z-index:6;display:grid;grid-template-columns:repeat(11,1fr);gap:8px;max-width:680px;margin:0 auto}
+.t-key{height:42px;aspect-ratio:1;border-radius:50%;position:relative;background:radial-gradient(circle at 34% 24%,#fffef9 0%,#e8dfd1 27%,#c5b9a7 67%,#817767 100%);border:3px solid #211e1a;color:#29241e;font:700 12px Georgia,serif;display:flex;align-items:center;justify-content:center;user-select:none;cursor:pointer;touch-action:manipulation;box-shadow:0 5px 0 #100e0c,0 7px 8px #0008,inset 0 1px 2px #fff;transition:transform .055s,box-shadow .055s,filter .055s}
+.t-key:after{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid #ffffff70;pointer-events:none}
+.t-key.pressed{transform:translateY(4px);filter:brightness(1.08);box-shadow:0 1px 0 #100e0c,0 2px 3px #0008,inset 0 3px 5px #5b5142}
+.space-bar-row{max-width:340px;margin:12px auto 0}
+.t-space{width:100%;height:23px;border-radius:5px;background:linear-gradient(180deg,#756b5e 0%,#39332b 40%,#1c1915 100%);border:1px solid #74695b;box-shadow:0 4px 0 #100e0c,0 6px 9px #0007,inset 0 1px 2px #fff4;transition:transform .06s}
+.t-space.pressed{transform:translateY(3px);box-shadow:0 1px 0 #100e0c}
+.machine-assembly.advancing .paper-cylinder{transform:rotateX(8deg) translateY(1px)}
+.machine-assembly.carriage-return .paper-sheet{animation:carriageReturn .34s ease-out}
+@keyframes carriageReturn{0%{transform:translateX(-5px)}35%{transform:translateX(5px)}100%{transform:translateX(0)}}
+
+/* --- ТАЙМЛАЙН С ПАРАЛЛЕЛЬНЫМИ ЛИНИЯМИ И СВЯЗЯМИ --- */
+.tl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tl-canvas-wrap{padding:22px 18px 26px;min-height:300px;background:radial-gradient(ellipse at 10% 0%,#fffdf9 0%,transparent 55%),#f2ede4;border:1px solid #ded4c6;border-radius:18px;position:relative;overflow:auto;box-shadow:var(--shadow)}
+.tl-board{position:relative;min-width:max-content;padding:12px 10px 18px}
+.tl-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+.tl-tracks{position:relative;z-index:2;display:flex;flex-direction:column;gap:15px}
+.tl-track{min-height:142px;display:grid;grid-template-columns:142px auto;align-items:stretch;gap:14px;padding:10px 14px 10px 10px;border-radius:14px;background:rgba(255,253,248,.58);box-shadow:inset 0 1px 0 #fff, inset 0 -1px 0 #e7ddd0}
+.tl-track-label{position:relative;width:auto;margin:0;align-self:center;padding:10px 9px;background:#eee5d7;border:1px solid #d9cbb8;border-radius:11px;box-shadow:0 2px 6px #54432b0d;flex-shrink:0}
+.tl-track-name{font:700 12px/1.35 system-ui;color:#594b3d;display:flex;align-items:center;gap:6px}
+.tl-track-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 3px #ffffffa8}
+.tl-lane-grid{position:relative;display:grid;align-items:center;gap:26px;min-height:118px}
+.tl-lane-grid:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed #c9b9a5;opacity:.75;z-index:0}
+.tl-lane-cell{min-width:205px;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:8px;position:relative;z-index:2}
+.tl-node{position:relative;z-index:4;width:100%;padding:11px 12px 9px;border:1px solid color-mix(in srgb,var(--node-color) 48%,#e6d9c8);border-left:4px solid var(--node-color);border-radius:5px 12px 12px 5px;background:linear-gradient(110deg,#fffdf8 0%,#fffaf1 75%,#f6efe3 100%);box-shadow:0 4px 11px #4c392414,0 1px 2px #4c39240d;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
+.tl-node:after{content:"";position:absolute;top:0;right:0;width:19px;height:19px;background:linear-gradient(225deg,#e9dfd0 0 49%,transparent 51%);border-radius:0 10px 0 0;opacity:.75}
+.tl-node:hover{transform:translateY(-3px);box-shadow:0 8px 17px #4c392421}
+.tl-node.linking-source{outline:2px solid #bd9250;box-shadow:0 0 0 5px #bd92501f,0 8px 18px #4c392421}
+.tl-node-time{font-size:9px;letter-spacing:.11em;color:#987e60;font-weight:800;text-transform:uppercase}
+.tl-node-title{font:600 15px/1.25 Georgia,serif;color:#3f352b;margin:4px 0 5px}
+.tl-node-desc{font:11px/1.45 system-ui;color:#716354;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tl-node-actions{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e9dfd2;padding-top:6px;margin-top:8px;gap:4px;position:relative;z-index:2}
+.tl-node-actions .btn{font-size:10px!important}
+.tl-empty-lane{grid-column:1/-1;color:#a39481;font:italic 12px Georgia,serif;padding:12px 0;position:relative;z-index:1}
+
+.entry-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.entry-card h3{font:20px Georgia,serif;margin:0}
+.entry-card p{font-size:13px;line-height:1.55;margin:0;white-space:pre-wrap;color:#4a3f35}
+.entry-badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;background:#efe5d6;color:#5c5044;font-weight:600}
+.lore-cover{width:100%;height:190px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+.moodboard-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.moodboard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.moodboard-grid img{width:100%;height:66px;object-fit:cover;border-radius:7px;border:1px solid #00000014;cursor:pointer;transition:transform .14s}
+.moodboard-grid img:hover{transform:scale(1.03)}
+.moodboard-edit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-top:8px}
+.moodboard-thumb-wrap{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1}
+.moodboard-thumb-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.moodboard-remove{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:#1e1915cc;color:#fff;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center}
+
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.filters select,.filters input{max-width:240px}
+input,textarea,select{width:100%;border:1px solid #ded3c4;background:#fffdf8;border-radius:10px;padding:10px 12px;color:var(--ink);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #8b536018}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-size:12px;color:#71665a;font-weight:650;margin:12px 0 5px}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+
+.modal{position:fixed;inset:0;background:#211d19a8;z-index:30;display:none;align-items:center;justify-content:center;padding:15px}
+.modal.open{display:flex}
+.dialog{background:var(--paper);border-radius:20px;padding:22px;width:min(640px,100%);max-height:92vh;overflow:auto;box-shadow:0 25px 80px #0004}
+.dialog h2{font:26px Georgia,serif;margin:0 0 4px}
+.close{float:right;border:0;background:#eee5d9;border-radius:50%;width:34px;height:34px;font-size:18px}
+
+.colorline{display:flex;gap:9px;flex-wrap:wrap}
+.swatch{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cfc3b3}
+.swatch.selected{box-shadow:0 0 0 3px var(--accent)}
+
+.sort-area{max-width:540px;margin:0 auto}
+.sort-card{min-height:320px;touch-action:pan-y;user-select:none;cursor:grab}
+.sort-card h2{font:28px Georgia,serif;margin:10px 0}
+.sort-card p{font:15px/1.65 Georgia,serif}
+.sort-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.sort-actions button{padding:13px 6px;border-radius:12px;border:0;font-size:12px;font-weight:700}
+.sort-actions .left{background:#f1deda;color:#984f4b}
+.sort-actions .down{background:#e4e8ef;color:#526a88}
+.sort-actions .right{background:#dce9dc;color:#4e7657}
+.hint{text-align:center;color:var(--muted);font-size:12px;margin:10px 0}
+
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.tagrow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);gap:10px}
+.tagdot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:8px}
+.empty{padding:42px 20px;text-align:center;border:1px dashed #cfc2b0;border-radius:16px;color:var(--muted)}
+.empty b{display:block;font:22px Georgia,serif;color:var(--ink);margin-bottom:6px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#292621;color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;z-index:50;box-shadow:var(--shadow);display:none}
+footer{text-align:center;color:#9a8e80;font-size:11px;margin-top:38px}
+
+@media(max-width:640px){
+  .tagline{display:none}
+  .head h1{font-size:26px}
+  .grid,.book-grid{grid-template-columns:1fr}
+  .paper-sheet{width:95%;padding:16px 14px 12px;height:390px}
+  .roller-bail{width:96%}
+  .tw-textarea{font-size:15px}
+  .type-keys{grid-template-columns:repeat(7,1fr);gap:5px}
+  .t-key{height:36px;font-size:11px}
+  .typebar-rack{height:68px}
+  .typebar{height:53px}
+  .tl-track{grid-template-columns:112px auto;gap:9px;padding:8px}
+  .tl-track-label{padding:8px 6px}
+  .tl-node{padding:9px}
+  .tl-lane-grid{gap:16px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">fable.<small>WRITER'S STUDIO & LIBRARY</small></div>
+  <div class="topright">
+    <span class="tagline">Листочки идей, книги и миры</span>
+    <button class="btn secondary sm" id="installBtn" style="display:none" onclick="installPWA()">⬇ Установить</button>
+    <button class="sync-pill" id="syncBtn" onclick="syncNow(true)">
+      <span class="sync-dot" id="syncDot"></span>
+      <span id="syncText">Офлайн</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="nav" id="nav">
+    <button data-page="books" class="active">📚 Книги</button>
+    <button data-page="inbox">📄 Листочки</button>
+    <button data-page="sort">↔ Разобрать</button>
+    <button data-page="library">🗂 Архив идей</button>
+    <button data-page="trash">⌫ Корзина</button>
+    <button data-page="settings">⚙ Настройки</button>
+  </nav>
+  <section id="app"></section>
+  <footer>FABLE · мастерская историй</footer>
+</main>
+
+<div class="modal" id="modal"><div class="dialog" id="dialog"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function setupPWA(){
+  const svgIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#292621"/><text x="64" y="80" text-anchor="middle" font-family="Georgia,serif" font-size="56" fill="#f5ead8">f.</text></svg>`);
+  const manifest = {
+    name: "FABLE — Студия писателя",
+    short_name: "FABLE",
+    start_url: "./",
+    display: "standalone",
+    background_color: "#f3eee5",
+    theme_color: "#292621",
+    icons: [{ src: `data:image/svg+xml,${svgIcon}`, sizes: "128x128", type: "image/svg+xml" }]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+  const link = document.getElementById("pwa-manifest");
+  if (link) link.href = URL.createObjectURL(blob);
+})();
+
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const b = document.getElementById("installBtn");
+  if (b) b.style.display = "inline-flex";
+});
+async function installPWA(){
+  if (!deferredPrompt) return toast("Используй меню браузера «На экран Домой» или «Установить»");
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById("installBtn").style.display = "none";
+}
+
+let audioCtx = null;
+function playKeySound(){
+  if (!state.typewriterSound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    const len = Math.floor(audioCtx.sampleRate * 0.022);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 1450 + Math.random() * 450;
+    filter.Q.value = 1.6;
+
+    const osc = audioCtx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(165 + Math.random() * 35, now);
+    osc.frequency.exponentialRampToValueAtTime(55, now + 0.025);
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.026);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    noise.start(now);
+    osc.start(now);
+    osc.stop(now + 0.027);
+  } catch (e) {}
+}
+
+const DEFAULT_TAGS = [
+  {name:"Мир",color:"#d8c4a9"},
+  {name:"Персонажи",color:"#c9d9c8"},
+  {name:"Сюжет",color:"#cbd7e7"},
+  {name:"Диалоги",color:"#dfcfe0"},
+  {name:"Идеи",color:"#ead4c9"},
+  {name:"Атмосфера",color:"#d9d3bd"}
+];
+const SHEET_COLORS = ["#fffaf0","#f4efe4","#eef4ec","#f3ecf4","#eaf0f6","#f9ebe6","#f6f1dc","#ece7df"];
+const COVER_COLORS = ["#4a353b","#2f4538","#2e3e52","#5a432b","#45364e","#2f383a"];
+const TRACK_COLORS = ["#8b5360","#5c7a67","#4d6b8a","#9c7444","#755b8a"];
+const GIST_FILE = "fable-data.json";
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function countWords(text=""){ return String(text).trim() ? String(text).trim().split(/\s+/).length : 0; }
+function totalBookWords(b){
+  if (Array.isArray(b.chapters) && b.chapters.length) {
+    return b.chapters.reduce((sum, ch) => sum + countWords(ch.text || ""), 0);
+  }
+  return countWords(b.manuscript || "");
+}
+
+function defaultTracks(){
+  return [
+    { id: "main", name: "Основная линия", color: TRACK_COLORS[0] },
+    { id: "branch-a", name: "Параллельная ветка", color: TRACK_COLORS[1] }
+  ];
+}
+
+function createChapter(title="Глава 1", text=""){
+  return { id: "ch-" + uid(), title, text };
+}
+
+function defaultBook(){
+  const firstCh = createChapter("Глава 1", "");
+  return {
+    id: uid(),
+    title: "Первая книга",
+    author: "",
+    synopsis: "",
+    coverColor: COVER_COLORS[0],
+    coverImage: "",
+    chapters: [firstCh],
+    activeChapterId: firstCh.id,
+    chapterTitle: firstCh.title,
+    manuscript: firstCh.text,
+    characters: [],
+    locations: [],
+    world: [],
+    tracks: defaultTracks(),
+    timeline: [],
+    updated: Date.now()
+  };
+}
+
+function normalizeChapters(b){
+  let chapters = Array.isArray(b.chapters) && b.chapters.length
+    ? b.chapters.map((ch, idx) => ({
+        id: ch.id || ("ch-" + idx + "-" + uid()),
+        title: ch.title ?? ("Глава " + (idx + 1)),
+        text: ch.text ?? ""
+      }))
+    : [createChapter(b.chapterTitle || "Глава 1", b.manuscript || "")];
+
+  let activeChapterId = chapters.some(c => c.id === b.activeChapterId) ? b.activeChapterId : chapters[0].id;
+  const cur = chapters.find(c => c.id === activeChapterId) || chapters[0];
+  return {
+    chapters,
+    activeChapterId: cur.id,
+    chapterTitle: cur.title,
+    manuscript: cur.text
+  };
+}
+
+function normalizeLoreList(arr){
+  return Array.isArray(arr) ? arr.map(item => ({
+    ...item,
+    image: item.image || "",
+    moodboard: Array.isArray(item.moodboard) ? item.moodboard : []
+  })) : [];
+}
+
+function load(){
+  try {
+    let rawV2 = localStorage.getItem("fable-v2");
+    if (rawV2) return normalizeState(JSON.parse(rawV2));
+    let rawV1 = localStorage.getItem("fable-v1");
+    if (rawV1) {
+      let old = JSON.parse(rawV1);
+      let b = defaultBook();
+      return normalizeState({
+        books: [b],
+        activeBookId: b.id,
+        notes: (old.notes || []).map(n => ({...n, attachType: "book", attachId: b.id})),
+        deletedIds: old.deletedIds || {},
+        tags: old.tags || DEFAULT_TAGS,
+        accent: old.accent || "#8b5360",
+        typewriterSound: true,
+        focusHighlight: true,
+        updated: Date.now()
+      });
+    }
+  } catch(e){}
+  let b = defaultBook();
+  return normalizeState({ books:[b], activeBookId:b.id, notes:[], deletedIds:{}, tags:DEFAULT_TAGS });
+}
+
+function normalizeState(s){
+  const books = Array.isArray(s.books) && s.books.length ? s.books.map(b => {
+    const chData = normalizeChapters(b);
+    return {
+      id: b.id || uid(),
+      title: b.title || "Без названия",
+      author: b.author || "",
+      synopsis: b.synopsis || "",
+      coverColor: b.coverColor || COVER_COLORS[0],
+      coverImage: b.coverImage || "",
+      ...chData,
+      characters: normalizeLoreList(b.characters),
+      locations: normalizeLoreList(b.locations),
+      world: normalizeLoreList(b.world),
+      tracks: Array.isArray(b.tracks) && b.tracks.length ? b.tracks : defaultTracks(),
+      timeline: Array.isArray(b.timeline) ? b.timeline.map((ev, idx) => ({
+        ...ev,
+        trackId: ev.trackId || "main",
+        order: typeof ev.order === "number" ? ev.order : idx * 10,
+        links: Array.isArray(ev.links) ? ev.links : []
+      })) : [],
+      updated: b.updated || 0
+    };
+  }) : [defaultBook()];
+
+  const activeBookId = books.some(b => b.id === s.activeBookId) ? s.activeBookId : books[0].id;
+  return {
+    books,
+    activeBookId,
+    notes: Array.isArray(s.notes) ? s.notes : [],
+    deletedIds: s.deletedIds && typeof s.deletedIds === "object" ? s.deletedIds : {},
+    tags: Array.isArray(s.tags) && s.tags.length ? s.tags : DEFAULT_TAGS,
+    accent: s.accent || "#8b5360",
+    typewriterSound: s.typewriterSound !== undefined ? !!s.typewriterSound : true,
+    focusHighlight: s.focusHighlight !== undefined ? !!s.focusHighlight : true,
+    updated: s.updated || 0
+  };
+}
+
+let state = load();
+let page = "books";
+let bookTab = "write";
+let filter = "Все";
+let sortIndex = 0;
+let selectedColor = SHEET_COLORS[0];
+let selectedCoverColor = COVER_COLORS[0];
+let selectedTagColor = DEFAULT_TAGS[0].color;
+let linkingFromId = null;
+let touchStart = null;
+let syncTimer = null;
+let isSyncing = false;
+
+let draftLoreImage = "";
+let draftLoreMoodboard = [];
+
+function esc(s=""){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(s){
+  let t = document.getElementById("toast");
+  t.textContent = s; t.style.display = "block";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.style.display = "none", 2400);
+}
+function activeBook(){ return state.books.find(b => b.id === state.activeBookId) || state.books[0]; }
+function activeChapter(b){
+  const chData = normalizeChapters(b);
+  Object.assign(b, chData);
+  return b.chapters.find(c => c.id === b.activeChapterId) || b.chapters[0];
+}
+
+function sanitizeFilename(name="book"){
+  const clean = String(name || "book")
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return clean || "book";
+}
+
+function textToParagraphsHtml(text=""){
+  const blocks = String(text).replace(/\r\n/g, "\n").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  if (!blocks.length) return "<p></p>";
+  return blocks.map(p => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+}
+
+function buildWordDocHtml(b){
+  const chData = normalizeChapters(b);
+  const title = (b.title || "Без названия").trim();
+  const author = (b.author || "").trim();
+  const synopsis = (b.synopsis || "").trim();
+  const chapters = chData.chapters;
+
+  const chaptersHtml = chapters.map((ch, idx) => {
+    const chTitle = (ch.title || `Глава ${idx + 1}`).trim();
+    const pageBreakStyle = idx > 0 ? "page-break-before:always;break-before:page;" : "";
+    return `<section style="${pageBreakStyle}">
+      <h2 style="font-family:Georgia,serif;font-size:18pt;margin:0 0 12pt;color:#292621;">${esc(chTitle)}</h2>
+      ${textToParagraphsHtml(ch.text || "")}
+    </section>`;
+  }).join("");
+
+  return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>${esc(title)}</title>
+<style>
+  body{font-family:Georgia,"Times New Roman",serif;font-size:12pt;line-height:1.65;color:#292621;margin:2.5cm}
+  h1{font-size:24pt;margin:0 0 6pt;color:#292621}
+  .subtitle{font-style:italic;color:#6e6052;margin:0 0 16pt;font-size:13pt}
+  .synopsis{border-left:3pt solid #8b5360;padding:8pt 12pt;background:#faf6ee;color:#4a3f35;margin:0 0 22pt}
+  p{margin:0 0 10pt;text-indent:1.25cm}
+  .synopsis p{text-indent:0;margin:0}
+</style>
+</head>
+<body>
+  <h1>${esc(title)}</h1>
+  ${author ? `<div class="subtitle">${esc(author)}</div>` : ""}
+  ${synopsis ? `<div class="synopsis"><p>${esc(synopsis).replace(/\r\n/g,"\n").replace(/\n/g,"<br>")}</p></div>` : ""}
+  ${chaptersHtml}
+</body>
+</html>`;
+}
+
+function formatBookMarkdown(b){
+  const chData = normalizeChapters(b);
+  const title = (b.title || "Без названия").trim();
+  const author = (b.author || "").trim();
+  const synopsis = (b.synopsis || "").trim();
+  const parts = [`# ${title}`];
+  if (author) parts.push(`*${author}*`);
+  if (synopsis) parts.push(`> ${synopsis.replace(/\r\n/g, "\n").replace(/\n/g, "\n> ")}`);
+  chData.chapters.forEach((ch, idx) => {
+    const chTitle = (ch.title || `Глава ${idx + 1}`).trim();
+    const chText = (ch.text || "").trim();
+    parts.push(`## ${chTitle}\n\n${chText}`);
+  });
+  return parts.join("\n\n---\n\n").trim() + "\n";
+}
+
+function exportBook(bookId, format="md"){
+  const b = state.books.find(x => x.id === bookId) || activeBook();
+  if (!b) return;
+  const isDoc = format === "doc";
+  const ext = isDoc ? "doc" : "md";
+  const mime = isDoc ? "application/msword;charset=utf-8" : "text/markdown;charset=utf-8";
+  const content = isDoc ? buildWordDocHtml(b) : formatBookMarkdown(b);
+  const blob = new Blob(["\ufeff" + content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${sanitizeFilename(b.title)}.${ext}`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast(isDoc ? "Книга экспортирована в Word (.doc)" : "Книга экспортирована в .md");
+}
+
+function getSyncCfg(){
+  try { return JSON.parse(localStorage.getItem("fable-sync-cfg")) || {gistId:"",token:""}; }
+  catch(e){ return {gistId:"",token:""}; }
+}
+function setSyncCfg(cfg){
+  localStorage.setItem("fable-sync-cfg", JSON.stringify(cfg));
+  updateSyncUI();
+}
+function save(skipSync=false){
+  state.updated = Date.now();
+  localStorage.setItem("fable-v2", JSON.stringify(state));
+  if (!skipSync) scheduleSync();
+}
+function scheduleSync(){
+  let cfg = getSyncCfg();
+  if (!cfg.gistId || !cfg.token) return;
+  updateSyncUI("busy", "Сохранение...");
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncNow(false), 1800);
+}
+function updateSyncUI(status, text){
+  let cfg = getSyncCfg();
+  let dot = document.getElementById("syncDot");
+  let label = document.getElementById("syncText");
+  if (!dot || !label) return;
+  if (!cfg.gistId || !cfg.token){
+    dot.className = "sync-dot";
+    label.textContent = "Офлайн";
+    return;
+  }
+  dot.className = "sync-dot " + (status || "ok");
+  label.textContent = text || "Синхронизировано";
+}
+
+function mergeByUpdated(arrA=[], arrB=[], deleted={}){
+  const map = new Map();
+  for (const item of arrA) {
+    if (!item?.id || deleted[item.id]) continue;
+    map.set(item.id, {...item, updated: item.updated || 0});
+  }
+  for (const item of arrB) {
+    if (!item?.id || deleted[item.id]) continue;
+    const prev = map.get(item.id);
+    if (!prev || (item.updated || 0) >= (prev.updated || 0)) {
+      map.set(item.id, {...item, updated: item.updated || 0});
+    }
+  }
+  return Array.from(map.values());
+}
+
+function mergeStates(local, remote){
+  if (!remote || typeof remote !== "object") return local;
+  const deleted = {...(remote.deletedIds || {}), ...(local.deletedIds || {})};
+  const notes = mergeByUpdated(remote.notes || [], local.notes || [], deleted);
+
+  const bookMap = new Map();
+  for (const b of (remote.books || [])) {
+    if (!b?.id || deleted[b.id]) continue;
+    bookMap.set(b.id, {...b, updated: b.updated || 0});
+  }
+  for (const b of (local.books || [])) {
+    if (!b?.id || deleted[b.id]) continue;
+    const prev = bookMap.get(b.id);
+    if (!prev || (b.updated || 0) >= (prev.updated || 0)) {
+      bookMap.set(b.id, {...b, updated: b.updated || 0});
+    }
+  }
+
+  const tagMap = new Map();
+  (remote.tags || []).forEach(t => tagMap.set(t.name, t));
+  (local.tags || []).forEach(t => tagMap.set(t.name, t));
+
+  const useRemote = (remote.updated || 0) > (local.updated || 0);
+  const books = Array.from(bookMap.values());
+  return normalizeState({
+    books: books.length ? books : [defaultBook()],
+    activeBookId: local.activeBookId || remote.activeBookId || books[0]?.id,
+    notes,
+    deletedIds: deleted,
+    tags: Array.from(tagMap.values()),
+    accent: useRemote ? remote.accent : local.accent,
+    typewriterSound: useRemote ? remote.typewriterSound : local.typewriterSound,
+    focusHighlight: useRemote ? remote.focusHighlight : local.focusHighlight,
+    updated: Math.max(local.updated || 0, remote.updated || 0, Date.now())
+  });
+}
+
+async function syncNow(manual=false){
+  let cfg = getSyncCfg();
+  if (!cfg.gistId || !cfg.token){
+    if (manual){ page = "settings"; render(); toast("Укажи Gist ID и токен в настройках"); }
+    return;
+  }
+  if (isSyncing) return;
+  isSyncing = true;
+  updateSyncUI("busy", "Синхронизация...");
+  try {
+    const headers = {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + cfg.token.trim(),
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+    const res = await fetch(`https://api.github.com/gists/${cfg.gistId.trim()}?t=${Date.now()}`, { headers });
+    if (!res.ok) throw new Error("Read failed: " + res.status);
+    const gist = await res.json();
+    const fileObj = gist.files?.[GIST_FILE] || Object.values(gist.files || {})[0];
+    let remote = {};
+    if (fileObj?.content) {
+      try { remote = JSON.parse(fileObj.content); } catch(e){ remote = {}; }
+    }
+    const merged = mergeStates(state, remote);
+    state = merged;
+    localStorage.setItem("fable-v2", JSON.stringify(state));
+
+    const patchRes = await fetch(`https://api.github.com/gists/${cfg.gistId.trim()}`, {
+      method: "PATCH",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        files: { [fileObj?.filename || GIST_FILE]: { content: JSON.stringify(merged) } }
+      })
+    });
+    if (!patchRes.ok) throw new Error("Write failed: " + patchRes.status);
+
+    render();
+    updateSyncUI("ok", "Синхронизировано");
+    if (manual) toast("Синхронизация завершена");
+  } catch(err){
+    console.error(err);
+    updateSyncUI("err", "Ошибка sync");
+    if (manual) toast("Ошибка синхронизации. Проверь ID и токен.");
+  } finally {
+    isSyncing = false;
+  }
+}
+
+function compressImage(file, maxSize, quality, cb){
+  let r = new FileReader();
+  r.onload = () => {
+    let img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxSize || h > maxSize){
+        if (w > h){ h = Math.round(h * maxSize / w); w = maxSize; }
+        else { w = Math.round(w * maxSize / h); h = maxSize; }
+      }
+      let c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      cb(c.toDataURL("image/jpeg", quality));
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function viewPhoto(src, caption=""){
+  if (!src) return;
+  openModal(`
+    <button class="close" onclick="closeModal()">×</button>
+    ${caption ? `<h2 style="margin-bottom:12px">${esc(caption)}</h2>` : ""}
+    <img src="${src}" alt="${esc(caption)}" style="width:100%;max-height:72vh;object-fit:contain;border-radius:12px;background:#1e191512">
+  `);
+}
+
+function attachLabel(n){
+  if (!n.attachId) return "";
+  const book = state.books.find(b => b.id === n.attachId);
+  if (n.attachType === "book" && book) return `📖 ${book.title}`;
+  for (const b of state.books){
+    if (n.attachType === "chapter") {
+      const ch = (b.chapters || []).find(c => c.id === n.attachId);
+      if (ch) return `📑 ${ch.title || "Глава"}`;
+    }
+    const list = b[n.attachType + "s"] || [];
+    const found = list.find(x => x.id === n.attachId);
+    if (found) {
+      const icon = n.attachType === "character" ? "🧑" : n.attachType === "location" ? "🗺" : n.attachType === "world" ? "🌍" : "⏳";
+      return `${icon} ${found.name || found.title}`;
+    }
+  }
+  return "";
+}
+
+function stars(n){ return `<span class="stars">${"★".repeat(n||0)}${"☆".repeat(3-(n||0))}</span>`; }
+function tagOptions(chosen=""){ return state.tags.map(t => `<option ${t.name===chosen?"selected":""} value="${esc(t.name)}">${esc(t.name)}</option>`).join(""); }
+
+function sheetCard(n){
+  const badge = attachLabel(n);
+  return `<article class="sheet" style="--sheet:${n.color||SHEET_COLORS[0]}" onclick="editNote('${n.id}')">
+    <div class="sheet-top"><span>${esc(n.tag||"Идея")}</span>${stars(n.stars||0)}</div>
+    <h3>${esc(n.title||"Листочек без заголовка")}</h3>
+    ${n.body ? `<p>${esc(n.body)}</p>` : ""}
+    ${n.image ? `<img src="${n.image}" alt="">` : ""}
+    <div class="chips">
+      ${badge ? `<span class="chip link">${esc(badge)}</span>` : ""}
+      ${(n.tags||[]).map(t => `<span class="chip">${esc(t)}</span>`).join("")}
+    </div>
+  </article>`;
+}
+
+function heading(kicker, title, sub, button=""){
+  return `<div class="head"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><div class="sub">${sub}</div></div>${button}</div>`;
+}
+
+function render(){
+  document.documentElement.style.setProperty("--accent", state.accent || "#8b5360");
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+  const root = document.getElementById("app");
+
+  if (page === "books") renderBooks(root);
+  else if (page === "inbox") {
+    const items = state.notes.filter(n => n.status === "inbox");
+    root.innerHTML = heading("СВЕЖИЕ ИДЕИ", "Листочки", `${items.length} листочков в стопке. Записывай на лету, а потом прикрепи к книге или разбери.`) +
+      `<div style="margin-bottom:16px"><button class="btn" onclick="editNote()">＋ Новый листочек</button></div>` +
+      (items.length
+        ? `<div class="grid">${items.map(sheetCard).join("")}</div>`
+        : `<div class="empty"><b>Стопка пуста</b>Накидай сюда первую мысль, сцену или реплику персонажа.<br><br><button class="btn" onclick="editNote()">＋ Написать листочек</button></div>`);
+  }
+  else if (page === "sort") renderSort(root);
+  else if (page === "library") {
+    const tags = ["Все", ...state.tags.map(t => t.name)];
+    const items = state.notes.filter(n => n.status === "library" && (filter === "Все" || n.tag === filter)).sort((a,b) => (b.stars||0) - (a.stars||0));
+    root.innerHTML = heading("РАЗОБРАННЫЕ ЛИСТОЧКИ", "Архив идей", `${state.notes.filter(n=>n.status==="library").length} отобранных листочков`) +
+      `<div class="filters">
+        <select onchange="filter=this.value;render()">${tags.map(t => `<option ${filter===t?"selected":""}>${esc(t)}</option>`).join("")}</select>
+        <input placeholder="Поиск по листочкам…" oninput="searchLibrary(this.value)" id="search">
+      </div>
+      <div class="grid" id="libraryGrid">${items.map(sheetCard).join("") || `<div class="empty"><b>Архив пока пуст</b>Отправь листочек вправо в режиме «Разобрать».</div>`}</div>`;
+  }
+  else if (page === "trash") {
+    const items = state.notes.filter(n => n.status === "trash");
+    root.innerHTML = heading("КОРЗИНА", "Отложенное и удалённое", `${items.length} листочков`) +
+      (items.length
+        ? `<div class="grid">${items.map(n => `<article class="sheet" style="--sheet:#ebe4d8">
+            <div class="sheet-top"><span>Корзина</span>${stars(n.stars||0)}</div>
+            <h3>${esc(n.title)}</h3><p>${esc(n.body)}</p>
+            <div class="row">
+              <button class="btn green sm" onclick="restoreNote('${n.id}')">Вернуть</button>
+              <button class="btn danger sm" onclick="deleteForever('${n.id}')">Удалить</button>
+            </div>
+          </article>`).join("")}</div>`
+        : `<div class="empty"><b>Корзина пуста</b>Свайпни листочек влево при разборе, и он попадёт сюда.</div>`);
+  }
+  else renderSettings(root);
+}
+
+function renderBooks(root){
+  const b = activeBook();
+  root.innerHTML = heading(
+    "ТВОИ КНИГИ",
+    "Книги и миры",
+    "Выбери книгу, пиши главы на печатной машинке и строй параллельные сюжетные линии.",
+    `<button class="btn" onclick="editBook()">＋ Новая книга</button>`
+  ) +
+  `<div class="book-grid" style="margin-bottom:24px">${state.books.map(bk => {
+    const words = totalBookWords(bk);
+    const chCount = (bk.chapters || []).length || 1;
+    const isSel = bk.id === b.id;
+    const bgStyle = bk.coverImage
+      ? `background-image:url('${bk.coverImage}')`
+      : `background:${bk.coverColor || COVER_COLORS[0]}`;
+    return `<div class="book-card" style="${isSel ? "outline:2px solid var(--accent)" : ""}">
+      <div class="book-cover" style="${bgStyle}">
+        <div class="book-cover-inner">
+          <h3>${esc(bk.title)}</h3>
+          <small>${esc(bk.author || "Без подзаголовка")} · ${chCount} гл. · ${words} сл.</small>
+        </div>
+      </div>
+      <div class="book-body">
+        <p class="book-synopsis">${esc(bk.synopsis || "Описание книги ещё не добавлено.")}</p>
+        <div class="book-actions">
+          <button class="btn sm ${isSel ? "green" : ""}" onclick="selectBook('${bk.id}')">${isSel ? "✓ Открыта" : "Открыть"}</button>
+          <button class="btn secondary sm" onclick="editBook('${bk.id}')">Обложка и инфо</button>
+          <button class="btn ghost sm" onclick="exportBook('${bk.id}', 'md')" title="Экспорт в Markdown">⬇ .MD</button>
+          <button class="btn ghost sm" onclick="exportBook('${bk.id}', 'doc')" title="Экспорт в Word (.doc)">⬇ .DOC</button>
+          ${state.books.length > 1 ? `<button class="btn ghost sm" onclick="deleteBook('${bk.id}')">✕</button>` : ""}
+        </div>
+      </div>
+    </div>`;
+  }).join("")}</div>` +
+  `<div id="bookWorkspace"></div>`;
+
+  renderBookWorkspace(document.getElementById("bookWorkspace"), b);
+}
+
+function selectBook(id){
+  state.activeBookId = id;
+  linkingFromId = null;
+  save();
+  render();
+}
+
+function renderBookWorkspace(container, b){
+  if (!container || !b) return;
+  const bookNotes = state.notes.filter(n => n.status !== "trash" && n.attachId === b.id);
+
+  container.innerHTML = `
+    <div class="book-bar">
+      <div>
+        <div class="eyebrow">ТЕКУЩАЯ КНИГА</div>
+        <strong style="font:22px Georgia,serif">${esc(b.title)}</strong>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost sm" onclick="exportBook('${b.id}', 'md')">⬇ Экспорт .MD</button>
+        <button class="btn ghost sm" onclick="exportBook('${b.id}', 'doc')">⬇ Экспорт Word (.DOC)</button>
+        <button class="btn secondary sm" onclick="editNote(null, 'book', '${b.id}')">＋ Листочек к книге</button>
+      </div>
+    </div>
+    <div class="subnav" id="bookSubnav">
+      <button data-btab="write" class="${bookTab==="write"?"active":""}">⌨ Печатная машинка</button>
+      <button data-btab="notes" class="${bookTab==="notes"?"active":""}">📄 Заметки (${bookNotes.length})</button>
+      <button data-btab="characters" class="${bookTab==="characters"?"active":""}">🧑 Персонажи (${b.characters.length})</button>
+      <button data-btab="locations" class="${bookTab==="locations"?"active":""}">🗺 Локации (${b.locations.length})</button>
+      <button data-btab="world" class="${bookTab==="world"?"active":""}">🌍 Мир (${b.world.length})</button>
+      <button data-btab="timeline" class="${bookTab==="timeline"?"active":""}">⏳ Таймлайн (${b.timeline.length})</button>
+    </div>
+    <div id="bookTabContent"></div>
+  `;
+
+  document.getElementById("bookSubnav").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-btab]");
+    if (!btn) return;
+    bookTab = btn.dataset.btab;
+    linkingFromId = null;
+    renderBookWorkspace(container, b);
+  });
+
+  const bodyEl = document.getElementById("bookTabContent");
+  if (bookTab === "write") renderTypewriter(bodyEl, b);
+  else if (bookTab === "notes") {
+    bodyEl.innerHTML = `<div style="margin-bottom:14px"><button class="btn sm" onclick="editNote(null, 'book', '${b.id}')">＋ Прикрепить листочек к книге</button></div>` +
+      (bookNotes.length
+        ? `<div class="grid">${bookNotes.map(sheetCard).join("")}</div>`
+        : `<div class="empty"><b>К этой книге пока нет листочков</b>Создай заметку с привязкой к книге или выбери её при редактировании листочка.</div>`);
+  }
+  else if (bookTab === "timeline") renderTimelineGraph(bodyEl, b);
+  else renderLoreTab(bodyEl, b, bookTab);
+}
+
+// --- ГЛАВЫ И ПЕЧАТНАЯ МАШИНКА ---
+function addChapter(){
+  const b = activeBook();
+  const cur = activeChapter(b);
+  const nextNum = b.chapters.length + 1;
+  const newCh = createChapter(`Глава ${nextNum}`, "");
+  b.chapters.push(newCh);
+  b.activeChapterId = newCh.id;
+  b.chapterTitle = newCh.title;
+  b.manuscript = newCh.text;
+  b.updated = Date.now();
+  save();
+  render();
+  toast(`Создана «${newCh.title}»`);
+  if (!cur) return;
+}
+
+function selectChapter(chapterId){
+  const b = activeBook();
+  const ch = (b.chapters || []).find(c => c.id === chapterId);
+  if (!ch) return;
+  b.activeChapterId = ch.id;
+  b.chapterTitle = ch.title;
+  b.manuscript = ch.text;
+  b.updated = Date.now();
+  save();
+  render();
+}
+
+function deleteCurrentChapter(){
+  const b = activeBook();
+  activeChapter(b);
+  if (b.chapters.length <= 1) return toast("В книге должна остаться хотя бы одна глава");
+  const cur = activeChapter(b);
+  if (!confirm(`Удалить главу «${cur.title || "Без названия"}»?`)) return;
+  b.chapters = b.chapters.filter(c => c.id !== cur.id);
+  const next = b.chapters[0];
+  b.activeChapterId = next.id;
+  b.chapterTitle = next.title;
+  b.manuscript = next.text;
+  b.updated = Date.now();
+  save();
+  render();
+  toast("Глава удалена");
+}
+
+const KEY_ROWS = [
+  ["Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х"],
+  ["Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э"],
+  ["Я","Ч","С","М","И","Т","Ь","Б","Ю",".",","]
+];
+
+function renderTypewriter(container, b){
+  const focusOn = !!state.focusHighlight;
+  const soundOn = !!state.typewriterSound;
+  const ch = activeChapter(b);
+
+  container.innerHTML = `
+    <div class="chapter-strip" id="chapterStrip">
+      ${b.chapters.map((item, idx) => {
+        const isCur = item.id === ch.id;
+        return `<button type="button" class="chapter-pill ${isCur ? "active" : ""}" onclick="selectChapter('${item.id}')">
+          <span>${idx + 1}. ${esc(item.title || "Без названия")}</span>
+          <span class="chapter-words">${countWords(item.text)} сл.</span>
+        </button>`;
+      }).join("")}
+      <button type="button" class="btn sm" onclick="addChapter()">＋ Глава</button>
+      ${b.chapters.length > 1 ? `<button type="button" class="btn ghost sm" onclick="deleteCurrentChapter()" title="Удалить текущую главу">✕ Глава</button>` : ""}
+    </div>
+
+    <div class="typewriter-toolbar">
+      <div class="tw-controls">
+        <button class="btn sm ${focusOn ? "" : "secondary"}" onclick="toggleFocusHighlight()">
+          ${focusOn ? "✦ Подсветка: ВКЛ" : "✧ Подсветка: ВЫКЛ"}
+        </button>
+        <button class="btn sm ${soundOn ? "" : "secondary"}" onclick="toggleTypeSound()">
+          ${soundOn ? "⌨ Звук клавиш: ВКЛ" : "🔇 Звук клавиш: ВЫКЛ"}
+        </button>
+      </div>
+      <span class="sub" style="margin:0">Глава ${b.chapters.findIndex(c => c.id === ch.id) + 1} из ${b.chapters.length} · всего ${totalBookWords(b)} сл.</span>
+    </div>
+
+    <div class="machine-assembly ${focusOn ? "lit" : ""}" id="machineAssembly">
+      <div class="paper-sheet">
+        <div class="machine-beam"></div>
+        <div class="strike-pulse"></div>
+        <div class="tw-footer-meta">
+          <span id="twStats">${countWords(ch.text)} слов · ${(ch.text || "").length} знаков</span>
+          <span>Автосохранение активно</span>
+        </div>
+        <div class="tw-upward-stack" id="twUpwardStack">
+          <textarea class="tw-textarea" id="twText" placeholder="Печатай здесь — текст пойдёт прямо от скоб вверх…" spellcheck="true">${esc(ch.text || "")}</textarea>
+          <input class="tw-chapter-title" id="twChapter" value="${esc(ch.title ?? "Глава 1")}" placeholder="Название главы или сцены…">
+        </div>
+      </div>
+
+      <div class="roller-bail">
+        <span class="bail-clip"></span>
+        <span class="bail-label">FABLE · ПРИЖИМНАЯ ПЛАНКА</span>
+        <span class="bail-clip"></span>
+      </div>
+
+      <div class="feed-unit">
+        <div class="feed-row">
+          <div class="platen-knob" title="Барашек вала"><span></span><span></span><span></span></div>
+          <div class="paper-cylinder-wrap">
+            <div class="paper-cylinder" title="Рулон бумаги"></div>
+          </div>
+          <div class="platen-knob" title="Барашек вала"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+
+      <div class="machine-body">
+        <div class="machine-front-plate">
+          <span>FABLE · TYPEWRITER</span>
+          <span class="key-indicator" id="lastKeyBadge">КЛАВИША: —</span>
+        </div>
+        <div class="typebar-rack" id="typebarRack" aria-hidden="true">
+          ${KEY_ROWS.flat().map((chKey,i,a) => {
+            const x = (i + .5) / a.length * 100;
+            const rest = ((i - (a.length - 1) / 2) * 1.65).toFixed(1);
+            return `<i class="typebar" data-typebar="${chKey.toLowerCase()}" style="--x:${x}%;--rest:${rest}deg"></i>`;
+          }).join("")}
+          <i class="typebar-return"></i>
+        </div>
+        <div class="type-keys" id="typeKeys">
+          ${KEY_ROWS.flat().map(chKey => `<button type="button" class="t-key" data-k="${chKey.toLowerCase()}" aria-label="Клавиша ${chKey}">${chKey}</button>`).join("")}
+        </div>
+        <div class="space-bar-row">
+          <div class="t-space" data-k=" "></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const assembly = document.getElementById("machineAssembly");
+  const chapterInput = document.getElementById("twChapter");
+  const ta = document.getElementById("twText");
+  const stack = document.getElementById("twUpwardStack");
+  const statsEl = document.getElementById("twStats");
+  const keyBadge = document.getElementById("lastKeyBadge");
+
+  let strikeTimer = null;
+  function triggerBailStrike(){
+    if (!assembly) return;
+    assembly.classList.remove("striking");
+    void assembly.offsetWidth;
+    assembly.classList.add("striking");
+    clearTimeout(strikeTimer);
+    strikeTimer = setTimeout(() => assembly.classList.remove("striking"), 95);
+  }
+
+  function flashKey(rawKey){
+    const k = (rawKey || "").toLowerCase();
+    if (keyBadge && rawKey && rawKey.length === 1) {
+      keyBadge.textContent = `КЛАВИША: ${rawKey === " " ? "SPACE" : rawKey.toUpperCase()}`;
+    }
+    const el = container.querySelector(`[data-k="${CSS.escape(k)}"]`);
+    if (el) {
+      el.classList.add("pressed");
+      setTimeout(() => el.classList.remove("pressed"), 115);
+    }
+    const arm = container.querySelector(`[data-typebar="${CSS.escape(k)}"]`);
+    if (arm) {
+      arm.classList.remove("firing");
+      void arm.offsetWidth;
+      arm.classList.add("firing");
+      clearTimeout(arm._returnTimer);
+      arm._returnTimer = setTimeout(() => arm.classList.remove("firing"), 145);
+    }
+  }
+
+  function animateCarriageReturn(){
+    assembly.classList.remove("carriage-return");
+    void assembly.offsetWidth;
+    assembly.classList.add("carriage-return");
+    clearTimeout(assembly._returnTimer);
+    assembly._returnTimer = setTimeout(() => assembly.classList.remove("carriage-return"), 360);
+  }
+
+  function animatePaperFeed(){
+    assembly.classList.add("advancing");
+    clearTimeout(assembly._feedTimer);
+    assembly._feedTimer = setTimeout(() => assembly.classList.remove("advancing"), 150);
+  }
+
+  function insertFromPhysicalKey(key){
+    ta.focus();
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? start;
+    const value = key === "SPACE" ? " " : key;
+    ta.setRangeText(value, start, end, "end");
+    ta.dispatchEvent(new Event("input", {bubbles:true}));
+    playKeySound();
+    triggerBailStrike();
+    flashKey(value);
+  }
+
+  function autoGrowTextarea(){
+    ta.style.height = "auto";
+    ta.style.height = Math.max(48, ta.scrollHeight) + "px";
+  }
+
+  function updateStats(){
+    const text = ta.value || "";
+    const words = countWords(text);
+    statsEl.textContent = `${words} слов · ${text.length} знаков`;
+    const activePill = container.querySelector(".chapter-pill.active .chapter-words");
+    if (activePill) activePill.textContent = `${words} сл.`;
+  }
+
+  function keepStrikeLineVisible(){
+    autoGrowTextarea();
+    if (stack) stack.scrollTop = stack.scrollHeight;
+  }
+
+  function persistManuscript(){
+    ch.title = chapterInput.value;
+    ch.text = ta.value;
+    if (b.chapters[0]?.id === ch.id) {
+      b.chapterTitle = ch.title;
+      b.manuscript = ch.text;
+    }
+    b.updated = Date.now();
+    save();
+    updateStats();
+    keepStrikeLineVisible();
+  }
+
+  chapterInput.addEventListener("input", () => {
+    persistManuscript();
+    const idx = b.chapters.findIndex(c => c.id === ch.id);
+    const activeLabel = container.querySelector(".chapter-pill.active span:first-child");
+    if (activeLabel && idx >= 0) activeLabel.textContent = `${idx + 1}. ${ch.title || "Без названия"}`;
+  });
+
+  ta.addEventListener("keydown", e => {
+    if ((!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) || e.key === "Enter" || e.key === "Backspace") {
+      playKeySound();
+      triggerBailStrike();
+      if (e.key.length === 1) flashKey(e.key);
+      if (e.key === "Enter") {
+        animateCarriageReturn();
+        animatePaperFeed();
+      }
+    }
+  });
+  container.querySelectorAll(".t-key").forEach(keyEl => {
+    keyEl.addEventListener("click", () => insertFromPhysicalKey(keyEl.dataset.k));
+  });
+  const spaceKey = container.querySelector(".t-space");
+  if (spaceKey) spaceKey.addEventListener("click", () => insertFromPhysicalKey("SPACE"));
+  ta.addEventListener("input", persistManuscript);
+
+  updateStats();
+  requestAnimationFrame(keepStrikeLineVisible);
+}
+
+function toggleFocusHighlight(){
+  state.focusHighlight = !state.focusHighlight;
+  save();
+  render();
+}
+function toggleTypeSound(){
+  state.typewriterSound = !state.typewriterSound;
+  save();
+  render();
+}
+
+// --- ТАЙМЛАЙН ---
+function renderTimelineGraph(container, b){
+  b.tracks = b.tracks || defaultTracks();
+  b.timeline = b.timeline || [];
+
+  const sortedEvents = [...b.timeline].sort((a,c) => (a.order ?? 0) - (c.order ?? 0));
+  const timePoints = [...new Set(sortedEvents.map(e => Number(e.order ?? 0)))].sort((a,c) => a-c);
+  const laneColumns = Math.max(1, timePoints.length);
+  const laneGridStyle = `grid-template-columns:repeat(${laneColumns}, minmax(205px, 1fr));`;
+
+  container.innerHTML = `
+    <div class="tl-toolbar">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn sm" onclick="editTimelineEvent()">＋ Событие</button>
+        <button class="btn secondary sm" onclick="addTimelineTrack()">＋ Параллельная линия</button>
+        <button class="btn ghost sm" onclick="toggleLinkMode()">
+          ${linkingFromId ? "✕ Отменить соединение" : "⛓ Соединить события"}
+        </button>
+      </div>
+      <span class="sub" style="margin:0">
+        ${linkingFromId
+          ? "Нажми на второе событие, чтобы провести или убрать линию связи"
+          : "События на разных строках идут параллельно — соединяй их ветвлениями и слияниями"}
+      </span>
+    </div>
+
+    <div class="tl-canvas-wrap">
+      <div class="tl-board" id="tlBoard">
+        <svg class="tl-svg" id="tlSvg"></svg>
+        <div class="tl-tracks">
+          ${b.tracks.map(tr => {
+            const evs = sortedEvents.filter(e => e.trackId === tr.id);
+            return `<div class="tl-track" data-track-id="${tr.id}">
+              <div class="tl-track-label">
+                <div class="tl-track-name">
+                  <span class="tl-track-dot" style="background:${tr.color || TRACK_COLORS[0]}"></span>
+                  <span>${esc(tr.name)}</span>
+                </div>
+                <div style="margin-top:7px;display:flex;gap:4px">
+                  <button class="btn ghost sm" style="padding:3px 7px;font-size:10px" onclick="editTimelineEvent(null, '${tr.id}')">+ узел</button>
+                  ${b.tracks.length > 1 ? `<button class="btn ghost sm" style="padding:3px 7px;font-size:10px" onclick="removeTimelineTrack('${tr.id}')">✕</button>` : ""}
+                </div>
+              </div>
+              <div class="tl-lane-grid" style="${laneGridStyle}">
+                ${timePoints.map(point => {
+                  const pointEvents = evs.filter(e => Number(e.order ?? 0) === point);
+                  return `<div class="tl-lane-cell" data-time-point="${point}">
+                    ${pointEvents.map(ev => {
+                      const isSrc = linkingFromId === ev.id;
+                      return `<div class="tl-node ${isSrc ? "linking-source" : ""}" id="tl-node-${ev.id}" style="--node-color:${tr.color || "var(--accent)"}" onclick="handleTimelineNodeClick('${ev.id}')">
+                        <div class="tl-node-time">${esc(ev.date || "Точка " + (ev.order ?? 0))}</div>
+                        <div class="tl-node-title">${esc(ev.title || ev.name || "Событие")}</div>
+                        ${ev.desc ? `<div class="tl-node-desc">${esc(ev.desc)}</div>` : ""}
+                        <div class="tl-node-actions" onclick="event.stopPropagation()">
+                          <button class="btn ghost sm" style="padding:3px 7px;font-size:10px" onclick="startLinkFrom('${ev.id}')">⛓ Связь</button>
+                          <button class="btn secondary sm" style="padding:3px 7px;font-size:10px" onclick="editTimelineEvent('${ev.id}')">✎</button>
+                          <button class="btn danger sm" style="padding:3px 7px;font-size:10px" onclick="deleteTimelineEvent('${ev.id}')">✕</button>
+                        </div>
+                      </div>`;
+                    }).join("")}
+                  </div>`;
+                }).join("")}
+                ${!evs.length ? `<div class="tl-empty-lane">Пустая ветка — добавь сюда событие</div>` : ""}
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+
+  requestAnimationFrame(() => drawTimelineLinks(b));
+}
+
+function drawTimelineLinks(b){
+  const board = document.getElementById("tlBoard");
+  const svg = document.getElementById("tlSvg");
+  if (!board || !svg) return;
+
+  const bRect = board.getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${board.scrollWidth} ${board.scrollHeight}`);
+  svg.style.width = board.scrollWidth + "px";
+  svg.style.height = board.scrollHeight + "px";
+
+  let paths = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#98745a"/></marker></defs>`;
+
+  for (const ev of (b.timeline || [])) {
+    const fromEl = document.getElementById("tl-node-" + ev.id);
+    if (!fromEl) continue;
+    const r1 = fromEl.getBoundingClientRect();
+    const x1 = r1.right - bRect.left + board.scrollLeft;
+    const y1 = r1.top - bRect.top + board.scrollTop + r1.height / 2;
+
+    for (const targetId of (ev.links || [])) {
+      const toEl = document.getElementById("tl-node-" + targetId);
+      if (!toEl) continue;
+      const r2 = toEl.getBoundingClientRect();
+      const x2 = r2.left - bRect.left + board.scrollLeft;
+      const y2 = r2.top - bRect.top + board.scrollTop + r2.height / 2;
+
+      const direction = x2 >= x1 ? 1 : -1;
+      const span = Math.max(42, Math.abs(x2 - x1) * 0.42);
+      const bendX = x1 + direction * span;
+      const d = Math.abs(y2-y1) < 8
+        ? `M ${x1} ${y1} C ${x1+span*.45} ${y1-18}, ${x2-span*.45} ${y2-18}, ${x2} ${y2}`
+        : `M ${x1} ${y1} C ${bendX} ${y1}, ${bendX} ${y2}, ${x2} ${y2}`;
+      paths += `<path d="${d}" fill="none" stroke="#98745a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)" opacity="0.88"/>`;
+    }
+  }
+  svg.innerHTML = paths;
+}
+
+function addTimelineTrack(){
+  const name = prompt("Название новой сюжетной линии (например: Линия антагониста):");
+  if (!name || !name.trim()) return;
+  const b = activeBook();
+  b.tracks = b.tracks || [];
+  b.tracks.push({
+    id: "tr-" + uid(),
+    name: name.trim(),
+    color: TRACK_COLORS[b.tracks.length % TRACK_COLORS.length]
+  });
+  b.updated = Date.now();
+  save(); render();
+}
+
+function removeTimelineTrack(trackId){
+  if (!confirm("Удалить линию и её события?")) return;
+  const b = activeBook();
+  b.tracks = b.tracks.filter(t => t.id !== trackId);
+  b.timeline = (b.timeline || []).filter(e => e.trackId !== trackId);
+  b.updated = Date.now();
+  save(); render();
+}
+
+function toggleLinkMode(){
+  linkingFromId = linkingFromId ? null : (activeBook().timeline?.[0]?.id || null);
+  if (!linkingFromId) render();
+  else toast("Выбери первое событие, затем второе");
+}
+
+function startLinkFrom(id){
+  linkingFromId = id;
+  render();
+  toast("Теперь нажми на событие, с которым нужно соединить");
+}
+
+function handleTimelineNodeClick(targetId){
+  const b = activeBook();
+  if (!linkingFromId) {
+    editTimelineEvent(targetId);
+    return;
+  }
+  if (linkingFromId === targetId) {
+    linkingFromId = null;
+    render();
+    return;
+  }
+  const src = b.timeline.find(e => e.id === linkingFromId);
+  if (src) {
+    src.links = src.links || [];
+    if (src.links.includes(targetId)) {
+      src.links = src.links.filter(x => x !== targetId);
+      toast("Связь снята");
+    } else {
+      src.links.push(targetId);
+      toast("События соединены линией");
+    }
+    b.updated = Date.now();
+    save();
+  }
+  linkingFromId = null;
+  render();
+}
+
+function editTimelineEvent(id=null, presetTrackId=null){
+  const b = activeBook();
+  b.tracks = b.tracks || defaultTracks();
+  const ev = id ? b.timeline.find(x => x.id === id) : {
+    title: "",
+    date: "",
+    trackId: presetTrackId || b.tracks[0].id,
+    order: (b.timeline.length + 1) * 10,
+    desc: "",
+    links: []
+  };
+  const otherEvents = b.timeline.filter(x => x.id !== id);
+
+  openModal(`
+    <button class="close" onclick="closeModal()">×</button>
+    <h2>${id ? "Событие на таймлайне" : "Новое событие"}</h2>
+    <label>Название события</label>
+    <input id="tlTitle" value="${esc(ev.title || ev.name || "")}" placeholder="Например, Побег из башни">
+    <div class="row">
+      <div>
+        <label>Сюжетная линия (дорожка)</label>
+        <select id="tlTrack">${b.tracks.map(t => `<option value="${t.id}" ${ev.trackId===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select>
+      </div>
+      <div>
+        <label>Позиция по времени (число)</label>
+        <input id="tlOrder" type="number" value="${ev.order ?? 10}">
+      </div>
+    </div>
+    <label>Метка времени / глава</label>
+    <input id="tlDate" value="${esc(ev.date||"")}" placeholder="Например, День 3 · Ночь">
+    <label>Описание</label>
+    <textarea id="tlDesc" placeholder="Что происходит и как это влияет на ветку…">${esc(ev.desc||"")}</textarea>
+    ${otherEvents.length ? `
+      <label>Связанные следующие события (ветвление / слияние)</label>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+        ${otherEvents.map(o => `<label style="margin:0;font-weight:400;display:flex;align-items:center;gap:8px">
+          <input type="checkbox" class="tl-link-chk" value="${o.id}" style="width:auto" ${(ev.links||[]).includes(o.id)?"checked":""}>
+          <span>${esc(o.title || o.name || "Без названия")}</span>
+        </label>`).join("")}
+      </div>
+    ` : ""}
+    <div class="form-actions">
+      <button class="btn secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn" onclick="saveTimelineEvent('${id||""}')">Сохранить</button>
+    </div>
+  `);
+}
+
+function saveTimelineEvent(id){
+  const b = activeBook();
+  const title = document.getElementById("tlTitle").value.trim() || "Событие";
+  const trackId = document.getElementById("tlTrack").value;
+  const order = Number(document.getElementById("tlOrder").value) || 0;
+  const date = document.getElementById("tlDate").value.trim();
+  const desc = document.getElementById("tlDesc").value;
+  const links = Array.from(document.querySelectorAll(".tl-link-chk:checked")).map(c => c.value);
+
+  b.timeline = b.timeline || [];
+  if (id) {
+    const found = b.timeline.find(x => x.id === id);
+    if (found) Object.assign(found, { title, name: title, trackId, order, date, desc, links, updated: Date.now() });
+  } else {
+    b.timeline.push({ id: uid(), title, name: title, trackId, order, date, desc, links, updated: Date.now() });
+  }
+  b.updated = Date.now();
+  save(); closeModal(); render(); toast("Таймлайн обновлён");
+}
+
+function deleteTimelineEvent(id){
+  if (!confirm("Удалить событие с таймлайна?")) return;
+  const b = activeBook();
+  b.timeline = (b.timeline || []).filter(x => x.id !== id);
+  b.timeline.forEach(x => { x.links = (x.links || []).filter(l => l !== id); });
+  b.updated = Date.now();
+  save(); render();
+}
+
+// --- ПЕРСОНАЖИ / ЛОКАЦИИ / МИР ---
+const LORE_META = {
+  characters: {
+    title: "Персонажи",
+    singular: "персонажа",
+    addBtn: "＋ Добавить персонажа",
+    nameLbl: "Имя персонажа",
+    extraLbl: "Роль / архетип",
+    imageLbl: "Картинка персонажа (портрет / образ)",
+    moodboardLbl: "Мудборд персонажа (несколько картинок по вайбу)"
+  },
+  locations: {
+    title: "Локации",
+    singular: "локацию",
+    addBtn: "＋ Добавить локацию",
+    nameLbl: "Название места",
+    extraLbl: "Регион / атмосфера",
+    imageLbl: "Картинка локации (главный вид)",
+    moodboardLbl: "Мудборд локации (несколько картинок по вайбу)"
+  },
+  world: {
+    title: "Мир и лор",
+    singular: "элемент мира",
+    addBtn: "＋ Добавить в мир",
+    nameLbl: "Название понятия / правила",
+    extraLbl: "Категория",
+    imageLbl: "Картинка элемента мира",
+    moodboardLbl: "Мудборд элемента мира (несколько картинок по вайбу)"
+  }
+};
+
+function renderLoreTab(container, b, kind){
+  const meta = LORE_META[kind];
+  const list = b[kind] || [];
+  container.innerHTML = `
+    <div style="margin-bottom:14px"><button class="btn sm" onclick="editLoreItem('${kind}')">${meta.addBtn}</button></div>
+    ${list.length
+      ? `<div class="grid">${list.map(item => {
+          const linkedNotes = state.notes.filter(n => n.status !== "trash" && n.attachId === item.id);
+          const moodboard = Array.isArray(item.moodboard) ? item.moodboard : [];
+          return `<div class="entry-card">
+            ${item.image ? `<img class="lore-cover" src="${item.image}" alt="${esc(item.name)}" onclick="viewPhoto('${item.image}', '${esc(item.name)}')">` : ""}
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+              <h3>${esc(item.name)}</h3>
+              ${item.extra ? `<span class="entry-badge">${esc(item.extra)}</span>` : ""}
+            </div>
+            ${item.desc ? `<p>${esc(item.desc)}</p>` : ""}
+            ${moodboard.length ? `
+              <div>
+                <div class="moodboard-label" style="margin-bottom:6px">Мудборд (${moodboard.length})</div>
+                <div class="moodboard-grid">
+                  ${moodboard.map((imgSrc, idx) => `<img src="${imgSrc}" alt="${esc(item.name)} · вайб ${idx + 1}" onclick="viewPhoto('${imgSrc}', '${esc(item.name)} · мудборд #${idx + 1}')">`).join("")}
+                </div>
+              </div>
+            ` : ""}
+            ${linkedNotes.length ? `<div class="chips">${linkedNotes.map(n => `<span class="chip link" onclick="editNote('${n.id}')">📄 ${esc(n.title)}</span>`).join("")}</div>` : ""}
+            <div class="form-actions" style="margin-top:auto">
+              <button class="btn ghost sm" onclick="editNote(null, '${kind.slice(0,-1)}', '${item.id}')">＋ Листочек</button>
+              <button class="btn secondary sm" onclick="editLoreItem('${kind}', '${item.id}')">Изменить</button>
+              <button class="btn danger sm" onclick="deleteLoreItem('${kind}', '${item.id}')">✕</button>
+            </div>
+          </div>`;
+        }).join("")}</div>`
+      : `<div class="empty"><b>Пока пусто</b>Добавь запись в раздел «${meta.title}».</div>`}
+  `;
+}
+
+function renderMoodboardDraft(){
+  const box = document.getElementById("loreMoodboardDraft");
+  if (!box) return;
+  if (!draftLoreMoodboard.length) {
+    box.innerHTML = `<div class="sub" style="margin:6px 0 0">Кадры вайба пока не добавлены.</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="moodboard-edit-grid">${draftLoreMoodboard.map((src, idx) => `
+    <div class="moodboard-thumb-wrap">
+      <img src="${src}" alt="Кадр ${idx + 1}">
+      <button type="button" class="moodboard-remove" title="Удалить кадр" onclick="removeMoodboardPhoto(${idx})">×</button>
+    </div>
+  `).join("")}</div>`;
+}
+
+function removeMoodboardPhoto(idx){
+  draftLoreMoodboard.splice(idx, 1);
+  renderMoodboardDraft();
+}
+
+function clearLoreImage(){
+  draftLoreImage = "";
+  const prev = document.getElementById("loreImagePreview");
+  const inp = document.getElementById("loreImageInput");
+  if (prev) prev.innerHTML = "";
+  if (inp) inp.value = "";
+}
+
+function editLoreItem(kind, id=null){
+  const b = activeBook();
+  const meta = LORE_META[kind];
+  const item = id ? (b[kind] || []).find(x => x.id === id) : { name:"", extra:"", desc:"", image:"", moodboard:[] };
+
+  draftLoreImage = item.image || "";
+  draftLoreMoodboard = Array.isArray(item.moodboard) ? [...item.moodboard] : [];
+
+  openModal(`
+    <button class="close" onclick="closeModal()">×</button>
+    <h2>${id ? "Редактировать" : "Новый"} ${meta.singular}</h2>
+    <label>${meta.nameLbl}</label>
+    <input id="loreName" value="${esc(item.name)}" placeholder="Например, Лира или Стеклянный город">
+    <label>${meta.extraLbl}</label>
+    <input id="loreExtra" value="${esc(item.extra||"")}" placeholder="Короткая подпись">
+    <label>Описание и детали</label>
+    <textarea id="loreDesc" placeholder="Подробности…">${esc(item.desc||"")}</textarea>
+
+    <label>${meta.imageLbl}</label>
+    <input id="loreImageInput" type="file" accept="image/*">
+    <div id="loreImagePreview">
+      ${draftLoreImage ? `
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+          <img src="${draftLoreImage}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">
+          <button type="button" class="btn ghost sm" onclick="clearLoreImage()">Убрать картинку</button>
+        </div>
+      ` : ""}
+    </div>
+
+    <label>${meta.moodboardLbl}</label>
+    <input id="loreMoodboardInput" type="file" accept="image/*" multiple>
+    <div id="loreMoodboardDraft"></div>
+
+    <div class="form-actions">
+      <button class="btn secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn" onclick="saveLoreItem('${kind}', '${id||""}')">Сохранить</button>
+    </div>
+  `);
+
+  renderMoodboardDraft();
+  const imgInput = document.getElementById("loreImageInput");
+  imgInput.addEventListener("change", () => {
+    const f = imgInput.files[0];
+    if (!f) return;
+    compressImage(f, 700, 0.8, compressed => {
+      draftLoreImage = compressed;
+      document.getElementById("loreImagePreview").innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+          <img src="${draftLoreImage}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">
+          <button type="button" class="btn ghost sm" onclick="clearLoreImage()">Убрать картинку</button>
+        </div>
+      `;
+    });
+  });
+
+  const mbInput = document.getElementById("loreMoodboardInput");
+  mbInput.addEventListener("change", () => {
+    const files = Array.from(mbInput.files || []);
+    if (!files.length) return;
+    files.forEach(f => {
+      compressImage(f, 650, 0.76, compressed => {
+        draftLoreMoodboard.push(compressed);
+        renderMoodboardDraft();
+      });
+    });
+    mbInput.value = "";
+  });
+}
+
+function saveLoreItem(kind, id){
+  const b = activeBook();
+  const name = document.getElementById("loreName").value.trim();
+  if (!name) return toast("Укажи название");
+  const extra = document.getElementById("loreExtra").value.trim();
+  const desc = document.getElementById("loreDesc").value;
+  const mediaFields = { image: draftLoreImage, moodboard: [...draftLoreMoodboard] };
+
+  b[kind] = b[kind] || [];
+  if (id) {
+    const found = b[kind].find(x => x.id === id);
+    if (found) Object.assign(found, { name, extra, desc, ...mediaFields, updated: Date.now() });
+  } else {
+    b[kind].push({ id: uid(), name, extra, desc, ...mediaFields, updated: Date.now() });
+  }
+  b.updated = Date.now();
+  save(); closeModal(); render(); toast("Сохранено");
+}
+
+function deleteLoreItem(kind, id){
+  if (!confirm("Удалить запись?")) return;
+  const b = activeBook();
+  b[kind] = (b[kind] || []).filter(x => x.id !== id);
+  state.deletedIds[id] = Date.now();
+  b.updated = Date.now();
+  save(); render();
+}
+
+// --- КНИГИ: СОЗДАНИЕ И ОБЛОЖКА ---
+function editBook(id=null){
+  const b = id ? state.books.find(x => x.id === id) : { title:"", author:"", synopsis:"", coverColor: COVER_COLORS[0], coverImage:"" };
+  selectedCoverColor = b.coverColor || COVER_COLORS[0];
+  openModal(`
+    <button class="close" onclick="closeModal()">×</button>
+    <h2>${id ? "Настройки книги" : "Новая книга"}</h2>
+    <label>Название книги</label>
+    <input id="bTitle" value="${esc(b.title)}" placeholder="Например, Пепел и фонари">
+    <label>Подзаголовок или цикл</label>
+    <input id="bAuthor" value="${esc(b.author||"")}" placeholder="Например, Книга I">
+    <label>Синопсис</label>
+    <textarea id="bSynopsis" placeholder="Кратко об истории…">${esc(b.synopsis||"")}</textarea>
+    <label>Цвет обложки</label>
+    <div class="colorline">${COVER_COLORS.map(c => `<button type="button" class="swatch ${selectedCoverColor===c?"selected":""}" style="background:${c}" onclick="selectedCoverColor='${c}';document.querySelectorAll('#modal .swatch').forEach(x=>x.classList.remove('selected'));this.classList.add('selected')"></button>`).join("")}</div>
+    <label>Обложка (картинка)</label>
+    <input id="bCover" type="file" accept="image/*">
+    ${b.coverImage ? `<img src="${b.coverImage}" style="max-height:120px;border-radius:8px;margin-top:8px">` : ""}
+    <div class="form-actions">
+      <button class="btn secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn" onclick="saveBook('${id||""}')">Сохранить книгу</button>
+    </div>
+  `);
+}
+
+function saveBook(id){
+  const title = document.getElementById("bTitle").value.trim() || "Без названия";
+  const author = document.getElementById("bAuthor").value.trim();
+  const synopsis = document.getElementById("bSynopsis").value;
+  const file = document.getElementById("bCover").files[0];
+  const old = id ? state.books.find(x => x.id === id) : null;
+
+  const finish = img => {
+    if (old) {
+      Object.assign(old, { title, author, synopsis, coverColor: selectedCoverColor, coverImage: img ?? old.coverImage, updated: Date.now() });
+      state.activeBookId = old.id;
+    } else {
+      const nb = { ...defaultBook(), title, author, synopsis, coverColor: selectedCoverColor, coverImage: img || "", updated: Date.now() };
+      state.books.unshift(nb);
+      state.activeBookId = nb.id;
+    }
+    save(); closeModal(); page = "books"; render(); toast("Книга сохранена");
+  };
+
+  if (file) compressImage(file, 700, 0.78, finish);
+  else finish(undefined);
+}
+
+function deleteBook(id){
+  if (state.books.length <= 1) return toast("Нужна хотя бы одна книга");
+  if (!confirm("Удалить эту книгу?")) return;
+  state.books = state.books.filter(b => b.id !== id);
+  state.deletedIds[id] = Date.now();
+  if (state.activeBookId === id) state.activeBookId = state.books[0].id;
+  save(); render();
+}
+
+// --- ЛИСТОЧКИ И СОРТИРОВКА ---
+function attachOptions(chosenType="", chosenId=""){
+  const opts = [`<option value="">Без привязки (просто идея)</option>`];
+  for (const b of state.books){
+    opts.push(`<option value="book:${b.id}" ${chosenType==="book"&&chosenId===b.id?"selected":""}>📖 Книга: ${esc(b.title)}</option>`);
+    for (const ch of (b.chapters||[])) opts.push(`<option value="chapter:${ch.id}" ${chosenType==="chapter"&&chosenId===ch.id?"selected":""}>  📑 Глава: ${esc(ch.title || "Без названия")}</option>`);
+    for (const c of (b.characters||[])) opts.push(`<option value="character:${c.id}" ${chosenType==="character"&&chosenId===c.id?"selected":""}>  🧑 Персонаж: ${esc(c.name)}</option>`);
+    for (const l of (b.locations||[])) opts.push(`<option value="location:${l.id}" ${chosenType==="location"&&chosenId===l.id?"selected":""}>  🗺 Локация: ${esc(l.name)}</option>`);
+    for (const w of (b.world||[])) opts.push(`<option value="world:${w.id}" ${chosenType==="world"&&chosenId===w.id?"selected":""}>  🌍 Мир: ${esc(w.name)}</option>`);
+    for (const t of (b.timeline||[])) opts.push(`<option value="timeline:${t.id}" ${chosenType==="timeline"&&chosenId===t.id?"selected":""}>  ⏳ Событие: ${esc(t.title || t.name)}</option>`);
+  }
+  return opts.join("");
+}
+
+function editNote(id=null, presetType="", presetId=""){
+  const n = id
+    ? state.notes.find(x => x.id === id)
+    : { title:"", body:"", tag:state.tags[0]?.name||"", tags:[], stars:0, color:SHEET_COLORS[0], image:"", attachType:presetType, attachId:presetId };
+  selectedColor = n.color || SHEET_COLORS[0];
+
+  openModal(`
+    <button class="close" onclick="closeModal()">×</button>
+    <h2>${id ? "Листочек" : "Новый листочек"}</h2>
+    <label>Заголовок</label>
+    <input id="ntitle" maxlength="120" value="${esc(n.title)}" placeholder="Короткая суть мысли…">
+    <label>Текст листочка</label>
+    <textarea id="nbody" placeholder="Запиши идею, сцену, деталь мира…">${esc(n.body)}</textarea>
+    <label>Прикрепить к книге, главе или элементу мира</label>
+    <select id="nattach">${attachOptions(n.attachType, n.attachId)}</select>
+    <div class="row">
+      <div><label>Тег</label><select id="ntag">${tagOptions(n.tag)}</select></div>
+      <div><label>Важность</label><select id="nstars">${[0,1,2,3].map(x => `<option value="${x}" ${x===(n.stars||0)?"selected":""}>${x?"★".repeat(x):"Без звёзд"}</option>`).join("")}</select></div>
+    </div>
+    <label>Дополнительные теги (через запятую)</label>
+    <input id="ntags" value="${esc((n.tags||[]).join(", "))}" placeholder="черновик, диалог, финал">
+    <label>Цвет листочка</label>
+    <div class="colorline">${SHEET_COLORS.map(c => `<button type="button" class="swatch ${selectedColor===c?"selected":""}" style="background:${c}" onclick="selectedColor='${c}';document.querySelectorAll('#modal .swatch').forEach(x=>x.classList.remove('selected'));this.classList.add('selected')"></button>`).join("")}</div>
+    <label>Картинка на листочке</label>
+    <input id="nimage" type="file" accept="image/*">
+    ${n.image ? `<img src="${n.image}" style="max-height:120px;border-radius:8px;margin-top:8px">` : ""}
+    <div class="form-actions">
+      ${id ? `<button class="btn danger" onclick="moveNote('${id}','trash')">В корзину</button>` : ""}
+      <button class="btn secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn" onclick="saveNote('${id||""}')">Сохранить</button>
+    </div>
+  `);
+}
+
+function saveNote(id){
+  const old = id ? state.notes.find(x => x.id === id) : null;
+  const rawAttach = document.getElementById("nattach").value;
+  let attachType = "", attachId = "";
+  if (rawAttach && rawAttach.includes(":")) {
+    const idx = rawAttach.indexOf(":");
+    attachType = rawAttach.slice(0, idx);
+    attachId = rawAttach.slice(idx + 1);
+  }
+  const file = document.getElementById("nimage").files[0];
+
+  const finish = img => {
+    const data = {
+      id: id || uid(),
+      title: document.getElementById("ntitle").value.trim() || "Листочек",
+      body: document.getElementById("nbody").value,
+      tag: document.getElementById("ntag").value,
+      stars: +document.getElementById("nstars").value,
+      tags: document.getElementById("ntags").value.split(",").map(x => x.trim()).filter(Boolean),
+      color: selectedColor,
+      image: img ?? old?.image ?? "",
+      attachType,
+      attachId,
+      status: old?.status || "inbox",
+      updated: Date.now()
+    };
+    if (old) Object.assign(old, data);
+    else state.notes.unshift(data);
+    save(); closeModal(); render(); toast("Листочек сохранён");
+  };
+
+  if (file) compressImage(file, 850, 0.78, finish);
+  else finish(undefined);
+}
+
+function renderSort(root){
+  const queue = state.notes.filter(n => n.status === "inbox");
+  if (!queue.length){
+    root.innerHTML = heading("РАЗБОР ЛИСТОЧКОВ", "Разобрать", "Новые листочки появятся здесь после записи.") +
+      `<div class="empty"><b>Все листочки разобраны!</b>Можно возвращаться к книге.</div>`;
+    return;
+  }
+  sortIndex = Math.min(sortIndex, queue.length - 1);
+  const n = queue[sortIndex];
+  const badge = attachLabel(n);
+
+  root.innerHTML = heading("СОРТИРОВКА", "Разобрать листочек", `Осталось в стопке: ${queue.length}`) +
+    `<div class="sort-area">
+      <article class="sheet sort-card" id="swipeCard" style="--sheet:${n.color||SHEET_COLORS[0]}">
+        <div class="sheet-top"><span>${esc(n.tag||"Идея")}</span>${stars(n.stars||0)}</div>
+        <h2>${esc(n.title||"Листочек")}</h2>
+        <p>${esc(n.body||"")}</p>
+        ${n.image ? `<img src="${n.image}" alt="">` : ""}
+        <div class="chips">${badge ? `<span class="chip link">${esc(badge)}</span>` : ""}${(n.tags||[]).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+      </article>
+      <div class="hint">Кнопки или свайп: влево — корзина, вниз — позже, вправо — в архив</div>
+      <div class="sort-actions">
+        <button class="left" onclick="moveNote('${n.id}','trash')">← В КОРЗИНУ</button>
+        <button class="down" onclick="deferNote('${n.id}')">↓ ПОЗЖЕ</button>
+        <button class="right" onclick="choosePlace('${n.id}')">В АРХИВ →</button>
+      </div>
+    </div>`;
+
+  const card = document.getElementById("swipeCard");
+  card.addEventListener("touchstart", e => touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY }, { passive: true });
+  card.addEventListener("touchend", e => {
+    if (!touchStart) return;
+    const dx = e.changedTouches[0].clientX - touchStart.x;
+    const dy = e.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy)) dx > 0 ? choosePlace(n.id) : moveNote(n.id, "trash");
+    else if (dy > 75) deferNote(n.id);
+  }, { passive: true });
+}
+
+function choosePlace(id){
+  const n = state.notes.find(x => x.id === id);
+  openModal(`
+    <button class="close" onclick="closeModal()">×</button>
+    <h2>Отправить в архив идей</h2>
+    <label>Тег</label>
+    <select id="placeTag">${tagOptions(n.tag)}</select>
+    <label>Привязка (опционально)</label>
+    <select id="placeAttach">${attachOptions(n.attachType, n.attachId)}</select>
+    <div class="form-actions">
+      <button class="btn secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn green" onclick="confirmArchive('${id}')">Сохранить в архив</button>
+    </div>
+  `);
+}
+
+function confirmArchive(id){
+  const n = state.notes.find(x => x.id === id);
+  if (!n) return;
+  n.tag = document.getElementById("placeTag").value;
+  const raw = document.getElementById("placeAttach").value;
+  if (raw && raw.includes(":")){
+    const idx = raw.indexOf(":");
+    n.attachType = raw.slice(0, idx);
+    n.attachId = raw.slice(idx + 1);
+  } else { n.attachType = ""; n.attachId = ""; }
+  n.status = "library";
+  n.updated = Date.now();
+  save(); closeModal(); render(); toast("Листочек в архиве");
+}
+
+function moveNote(id, status){
+  const n = state.notes.find(x => x.id === id);
+  if (!n) return;
+  n.status = status;
+  n.updated = Date.now();
+  save(); closeModal(); render();
+  toast(status === "trash" ? "Перемещено в корзину" : "Обновлено");
+}
+
+function deferNote(id){
+  const n = state.notes.find(x => x.id === id);
+  if (!n) return;
+  const q = state.notes.filter(x => x.status === "inbox");
+  const idx = q.findIndex(x => x.id === id);
+  const after = q[idx + 1];
+  state.notes.splice(state.notes.indexOf(n), 1);
+  if (after) state.notes.splice(state.notes.indexOf(after) + 1, 0, n);
+  else state.notes.push(n);
+  n.updated = Date.now();
+  save(); render(); toast("Отложили на потом");
+}
+
+function restoreNote(id){
+  const n = state.notes.find(x => x.id === id);
+  if (n){ n.status = "inbox"; n.updated = Date.now(); }
+  save(); render();
+}
+
+function deleteForever(id){
+  if (!confirm("Удалить листочек навсегда?")) return;
+  state.notes = state.notes.filter(n => n.id !== id);
+  state.deletedIds[id] = Date.now();
+  save(); render();
+}
+
+function searchLibrary(q){
+  const grid = document.getElementById("libraryGrid");
+  if (!grid) return;
+  const items = state.notes
+    .filter(n => n.status === "library" && (filter === "Все" || n.tag === filter) && (`${n.title} ${n.body} ${(n.tags||[]).join(" ")}`.toLowerCase().includes(q.toLowerCase())))
+    .sort((a,b) => (b.stars||0) - (a.stars||0));
+  grid.innerHTML = items.map(sheetCard).join("") || `<div class="empty">Ничего не найдено.</div>`;
+}
+
+// --- НАСТРОЙКИ И СИНХРОНИЗАЦИЯ ---
+function renderSettings(root){
+  const cfg = getSyncCfg();
+  root.innerHTML = heading("НАСТРОЙКИ", "Оформление и синхронизация", "Облако через GitHub Gist, цвета и резервные копии.") +
+    `<div class="settings-grid">
+      <div class="panel" style="grid-column:1/-1">
+        <h3 style="font:22px Georgia,serif;margin:0 0 6px">Облачная синхронизация (GitHub Gist)</h3>
+        <p class="sub">Укажи Gist ID и токен на ПК и на телефоне — данные будут объединяться автоматически.</p>
+        <div class="row" style="flex-wrap:wrap">
+          <div><label>Gist ID</label><input id="cfgGistId" value="${esc(cfg.gistId)}" placeholder="ID секретного Gist"></div>
+          <div><label>GitHub Token (Gists: Read & Write)</label><input id="cfgToken" type="password" value="${esc(cfg.token)}" placeholder="github_pat_..."></div>
+        </div>
+        <div class="form-actions" style="justify-content:flex-start">
+          <button class="btn" onclick="saveSyncSettings()">Сохранить и синхронизировать</button>
+          <button class="btn secondary" onclick="clearSyncSettings()">Отключить</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="font:22px Georgia,serif;margin:0 0 6px">Акцент интерфейса</h3>
+        <div class="colorline">${["#8b5360","#70836d","#657d9a","#a17d52","#826c92","#34332f","#b27669"].map(c => `<button type="button" class="swatch ${(state.accent||"#8b5360")===c?"selected":""}" style="background:${c}" onclick="state.accent='${c}';save();render()"></button>`).join("")}</div>
+      </div>
+
+      <div class="panel">
+        <h3 style="font:22px Georgia,serif;margin:0 0 6px">Теги листочков</h3>
+        <div>${state.tags.map((t,i) => `<div class="tagrow"><span><i class="tagdot" style="background:${t.color}"></i>${esc(t.name)}</span><button class="btn ghost sm" onclick="editTag(${i})">Изменить</button></div>`).join("")}</div>
+        <button class="btn sm" style="margin-top:12px" onclick="editTag()">＋ Добавить тег</button>
+      </div>
+
+      <div class="panel">
+        <h3 style="font:22px Georgia,serif;margin:0 0 6px">Резервная копия JSON</h3>
+        <button class="btn secondary sm" onclick="exportData()">Экспортировать всё</button>
+        <label>Импортировать файл JSON<input type="file" accept=".json,application/json" onchange="importData(this.files[0])"></label>
+      </div>
+    </div>`;
+}
+
+function saveSyncSettings(){
+  const gistId = document.getElementById("cfgGistId").value.trim();
+  const token = document.getElementById("cfgToken").value.trim();
+  if (!gistId || !token) return toast("Заполни Gist ID и токен");
+  setSyncCfg({ gistId, token });
+  syncNow(true);
+}
+function clearSyncSettings(){
+  setSyncCfg({ gistId:"", token:"" });
+  render(); toast("Синхронизация отключена");
+}
+
+function editTag(i){
+  const t = i === undefined ? { name:"", color:DEFAULT_TAGS[0].color } : state.tags[i];
+  selectedTagColor = t.color;
+  openModal(`
+    <button class="close" onclick="closeModal()">×</button>
+    <h2>${i === undefined ? "Новый тег" : "Изменить тег"}</h2>
+    <label>Название</label>
+    <input id="tagName" value="${esc(t.name)}" placeholder="Например, Сюжет">
+    <label>Цвет</label>
+    <div class="colorline">${DEFAULT_TAGS.map(x => `<button type="button" class="swatch ${selectedTagColor===x.color?"selected":""}" style="background:${x.color}" onclick="selectedTagColor='${x.color}';document.querySelectorAll('#modal .swatch').forEach(el=>el.classList.remove('selected'));this.classList.add('selected')"></button>`).join("")}</div>
+    <div class="form-actions">
+      <button class="btn secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn" onclick="saveTag(${i===undefined?-1:i})">Сохранить</button>
+    </div>
+  `);
+}
+
+function saveTag(i){
+  const name = document.getElementById("tagName").value.trim();
+  if (!name) return toast("Введи название тега");
+  if (i < 0) state.tags.push({ name, color: selectedTagColor });
+  else {
+    const old = state.tags[i].name;
+    state.tags[i] = { name, color: selectedTagColor };
+    state.notes.forEach(n => { if (n.tag === old) n.tag = name; });
+  }
+  save(); closeModal(); render();
+}
+
+function openModal(html){ document.getElementById("dialog").innerHTML = html; document.getElementById("modal").classList.add("open"); }
+function closeModal(){ document.getElementById("modal").classList.remove("open"); }
+document.getElementById("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+document.getElementById("nav").addEventListener("click", e => {
+  const b = e.target.closest("button[data-page]");
+  if (!b) return;
+  page = b.dataset.page;
+  linkingFromId = null;
+  render();
+});
+
+window.addEventListener("resize", () => {
+  if (page === "books" && bookTab === "timeline") drawTimelineLinks(activeBook());
+});
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "fable-studio-backup.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importData(file){
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      state = mergeStates(state, parsed);
+      save(); render(); toast("Данные импортированы");
+    } catch(e){ alert("Некорректный JSON-файл"); }
+  };
+  r.readAsText(file);
+}
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncNow(false); });
+render();
+updateSyncUI();
+syncNow(false);
+</script>
+</body>
+</html>
