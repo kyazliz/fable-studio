@@ -19,16 +19,20 @@
   --shadow:0 12px 30px #2b251c12;
   --sheet-bg:#fffaf0;--sheet-border:#e6dcc8;--sheet-ink:#292621;--sheet-meta:#857a6b;
   --margin-bg:rgba(246,238,224,.72);--margin-line:#d8cbb6;
-  --note-paper:#fff8e3;--note-border:#e2cfa4;--note-ink:#3b2920
+  --note-paper:#fff8e3;--note-border:#e2cfa4;--note-ink:#3b2920;
+  --sel-bg:rgba(139,83,96,.24);--sel-ink:#24191c
 }
 body.dark{
   --bg:#12100e;--paper:#1b1815;--surface:#231f1b;--surface-soft:#2b2621;
   --ink:#efe7da;--muted:#a49988;--line:#352f29;
   --shadow:0 14px 34px #00000066;
-  --sheet-bg:#1c1814;--sheet-border:#3b3329;--sheet-ink:#eadfc9;--sheet-meta:#a4967d;
-  --margin-bg:rgba(36,30,24,.78);--margin-line:#463c31;
-  --note-paper:#2c2419;--note-border:#594832;--note-ink:#f2dfbc
+  --sheet-bg:#241f1a;--sheet-border:#3b3329;--sheet-ink:#b9ae9c;--sheet-meta:#8f8474;
+  --margin-bg:rgba(34,29,24,.78);--margin-line:#443b30;
+  --note-paper:#2c2419;--note-border:#594832;--note-ink:#e6d3b1;
+  --sel-bg:rgba(214,158,112,.28);--sel-ink:#f6ead6
 }
+::selection{background:var(--sel-bg);color:var(--sel-ink)}
+::-moz-selection{background:var(--sel-bg);color:var(--sel-ink)}
 *{box-sizing:border-box}
 body{
   margin:0;background:var(--bg);color:var(--ink);
@@ -183,8 +187,23 @@ body.chrome-collapsed .studio-sidebar{top:12px;max-height:calc(100vh - 24px)}
 .chapter-pill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
 .chapter-words{font-size:10px;opacity:.78}
 
-.typewriter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:9px 14px;margin-bottom:10px}
+.typewriter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:9px 14px;margin-bottom:8px}
 .tw-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+
+.format-toolbar{
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+  background:var(--paper);border:1px solid var(--line);border-radius:12px;
+  padding:7px 12px;margin-bottom:10px
+}
+.fmt-btn{
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:7px;padding:4px 9px;font-size:12px;line-height:1.25;
+  display:inline-flex;align-items:center;justify-content:center;min-width:28px;
+  transition:background .12s,border-color .12s,color .12s
+}
+.fmt-btn:hover{border-color:var(--accent);background:var(--surface-soft)}
+.fmt-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.fmt-sep{width:1px;height:18px;background:var(--line);margin:0 3px}
 
 .machine-assembly{width:100%;max-width:none;margin:0 auto;position:relative;filter:drop-shadow(0 22px 24px rgba(30,22,15,.18));overflow-anchor:none}
 .paper-sheet{
@@ -206,12 +225,14 @@ body.chrome-collapsed .paper-sheet{height:660px}
   pointer-events:none;z-index:2;opacity:0;transition:opacity .25s
 }
 body.dark .machine-beam{
-  height:360px;
-  background:radial-gradient(ellipse at 50% 100%,rgba(255,222,145,.34) 0%,rgba(255,208,120,.16) 45%,rgba(255,196,105,.05) 70%,transparent 88%);
+  height:370px;
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,222,145,.38) 0%,rgba(255,208,120,.18) 45%,rgba(255,196,105,.06) 70%,transparent 88%);
 }
 .machine-assembly.lit .machine-beam{opacity:1}
-.machine-assembly.lit .tw-chapter-title,.machine-assembly.lit .tw-textarea{text-shadow:0 0 10px rgba(255,224,140,.22)}
-body.dark .machine-assembly.lit .tw-chapter-title,body.dark .machine-assembly.lit .tw-textarea{text-shadow:0 0 12px rgba(255,224,155,.18)}
+.machine-assembly.lit .tw-chapter-title,
+.machine-assembly.lit .tw-editor{color:var(--ink);text-shadow:0 0 11px rgba(255,224,140,.25)}
+body.dark .machine-assembly.lit .tw-chapter-title,
+body.dark .machine-assembly.lit .tw-editor{color:#efe5d2;text-shadow:0 0 14px rgba(255,220,145,.24)}
 
 .tw-footer-meta{position:relative;z-index:3;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--margin-line);font:11px Georgia,serif;color:var(--sheet-meta)}
 
@@ -228,18 +249,26 @@ body.dark .machine-assembly.lit .tw-chapter-title,body.dark .machine-assembly.li
   min-width:0;min-height:0;height:100%;display:flex;flex-direction:column;justify-content:flex-start;
   gap:10px;overflow:hidden;padding-right:4px;overflow-anchor:none
 }
-.tw-textarea{
+.tw-editor{
   width:100%;flex:1 1 auto;min-height:240px;height:100%;overflow-y:auto;overflow-x:hidden;
   border:0;background:transparent;
   font:18px/1.85 "Courier New",monospace;letter-spacing:.015em;color:var(--sheet-ink);
-  padding:4px 6px 48px 0;margin:0;resize:none;outline:none;
+  padding:4px 8px 48px 0;margin:0;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;
   overscroll-behavior:contain;overflow-anchor:none
 }
-.tw-textarea::placeholder,.tw-chapter-title::placeholder{color:var(--sheet-meta);opacity:.72}
+.tw-editor p{margin:0 0 10px}
+.tw-editor blockquote{
+  margin:6px 0 12px;padding:4px 0 4px 12px;
+  border-left:2.5px solid var(--accent);opacity:.92
+}
+.tw-editor:empty:before{
+  content:attr(data-placeholder);color:var(--sheet-meta);opacity:.72;pointer-events:none
+}
 .tw-chapter-title{
   width:100%;border:0;border-bottom:1px dashed var(--margin-line);background:transparent;
   font:22px/1.3 Georgia,serif;color:var(--sheet-ink);padding:0 0 8px;border-radius:0;flex-shrink:0
 }
+.tw-chapter-title::placeholder{color:var(--sheet-meta);opacity:.72}
 
 .paper-margin-col{
   border-left:1.5px dashed var(--margin-line);
@@ -284,7 +313,7 @@ body.dark .machine-assembly.lit .tw-chapter-title,body.dark .machine-assembly.li
 .margin-note-quote{
   font:italic 11px/1.3 Georgia,serif;
   color:var(--sheet-meta);
-  background:rgba(139,83,96,.1);
+  background:rgba(139,83,96,.12);
   border-radius:4px;
   padding:2px 5px;
   margin-bottom:4px;
@@ -490,7 +519,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
   .paper-workspace.no-margins{grid-template-rows:1fr}
   .paper-margin-col{border-left:0;border-top:1.5px dashed var(--margin-line);border-radius:0 0 8px 8px;max-height:135px;padding:8px}
   .margin-note-card:before{display:none}
-  .tw-textarea{font-size:15px}
+  .tw-editor{font-size:15px}
   .type-keys{grid-template-columns:repeat(7,1fr);gap:5px}
   .t-key{height:36px;font-size:11px}
   .typebar-rack{height:68px}
@@ -656,23 +685,42 @@ function stopVoiceDictation(silent=false){
 }
 
 function appendRecognizedText(targetId, spoken, isManuscript=false){
-  const ta = document.getElementById(targetId);
-  if (!ta || !spoken) return;
+  const el = document.getElementById(targetId);
+  if (!el || !spoken) return;
   const clean = spoken.trim();
   if (!clean) return;
 
-  const start = ta.selectionStart ?? ta.value.length;
-  const end = ta.selectionEnd ?? start;
-  const before = ta.value.slice(0, start);
-  const after = ta.value.slice(end);
-  const needSpace = before && !/[\s\n]$/.test(before) ? " " : "";
-  const needTrailingSpace = after && !/^[\s\n]/.test(after) ? " " : "";
-  const inserted = needSpace + clean + needTrailingSpace;
+  if (el.isContentEditable) {
+    el.focus({ preventScroll: true });
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      const textNode = document.createTextNode(clean + " ");
+      range.insertNode(textNode);
+      range.setStartAfter(textNode);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } else {
+      el.append(document.createTextNode((el.textContent && !/[\s\n]$/.test(el.textContent) ? " " : "") + clean + " "));
+    }
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  } else {
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? start;
+    const before = el.value.slice(0, start);
+    const after = el.value.slice(end);
+    const needSpace = before && !/[\s\n]$/.test(before) ? " " : "";
+    const needTrailingSpace = after && !/^[\s\n]/.test(after) ? " " : "";
+    const inserted = needSpace + clean + needTrailingSpace;
 
-  ta.value = before + inserted + after;
-  const newPos = before.length + inserted.length;
-  ta.setSelectionRange(newPos, newPos);
-  ta.dispatchEvent(new Event("input", { bubbles: true }));
+    el.value = before + inserted + after;
+    const newPos = before.length + inserted.length;
+    el.setSelectionRange(newPos, newPos);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
   if (isManuscript) {
     playKeySound();
     const assembly = document.getElementById("machineAssembly");
@@ -1015,7 +1063,35 @@ function getEventPos(ev){
 }
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-function countWords(text=""){ return String(text).trim() ? String(text).trim().split(/\s+/).length : 0; }
+
+function isHtmlString(str=""){
+  return /<\/?[a-z][\s\S]*>/i.test(String(str));
+}
+
+function plainTextToEditorHtml(text=""){
+  const norm = String(text || "").replace(/\r\n/g, "\n");
+  if (!norm.trim()) return "";
+  return norm.split(/\n/).map(line => `<div>${line ? esc(line) : "<br>"}</div>`).join("");
+}
+
+function ensureEditorHtml(text=""){
+  if (!text) return "";
+  return isHtmlString(text) ? text : plainTextToEditorHtml(text);
+}
+
+function editorHtmlToPlainText(html=""){
+  const tmp = document.createElement("div");
+  tmp.innerHTML = String(html || "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|blockquote|h1|h2|h3|li)>/gi, "\n");
+  return (tmp.textContent || "").replace(/\u00a0/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function countWords(text=""){
+  const plain = isHtmlString(text) ? editorHtmlToPlainText(text) : String(text);
+  return plain.trim() ? plain.trim().split(/\s+/).length : 0;
+}
+
 function totalBookWords(b){
   if (Array.isArray(b.chapters) && b.chapters.length) {
     return b.chapters.reduce((sum, ch) => sum + countWords(ch.text || ""), 0);
@@ -1031,7 +1107,7 @@ function defaultTracks(){
 }
 
 function createChapter(title="Глава 1", text=""){
-  return { id: "ch-" + uid(), title, text, annotations: [] };
+  return { id: "ch-" + uid(), title, text, annotations: [], updated: Date.now() };
 }
 
 function defaultBook(){
@@ -1062,7 +1138,8 @@ function normalizeChapters(b){
         id: ch.id || ("ch-" + idx + "-" + uid()),
         title: ch.title ?? ("Глава " + (idx + 1)),
         text: ch.text ?? "",
-        annotations: Array.isArray(ch.annotations) ? ch.annotations : []
+        annotations: Array.isArray(ch.annotations) ? ch.annotations : [],
+        updated: ch.updated || b.updated || 0
       }))
     : [createChapter(b.chapterTitle || "Глава 1", b.manuscript || "")];
 
@@ -1193,6 +1270,35 @@ function activeChapter(b){
   return b.chapters.find(c => c.id === b.activeChapterId) || b.chapters[0];
 }
 
+function captureLiveEditorIntoState(){
+  if (page !== "writing") return;
+  const b = activeBook();
+  if (!b) return;
+  const ch = activeChapter(b);
+  const editor = document.getElementById("twText");
+  const chapterInput = document.getElementById("twChapter");
+  if (editor) {
+    const html = editor.innerHTML;
+    if (html !== ch.text) {
+      ch.text = html;
+      ch.updated = Date.now();
+      b.updated = Date.now();
+      state.updated = Date.now();
+      if (b.chapters[0]?.id === ch.id) {
+        b.chapterTitle = ch.title;
+        b.manuscript = ch.text;
+      }
+    }
+  }
+  if (chapterInput && chapterInput.value !== ch.title) {
+    ch.title = chapterInput.value;
+    ch.updated = Date.now();
+    b.updated = Date.now();
+    state.updated = Date.now();
+    if (b.chapters[0]?.id === ch.id) b.chapterTitle = ch.title;
+  }
+}
+
 function applyTheme(){
   const dark = !!state.darkMode;
   document.body.classList.toggle("dark", dark);
@@ -1206,6 +1312,7 @@ function applyTheme(){
 }
 
 function toggleDarkTheme(){
+  captureLiveEditorIntoState();
   state.darkMode = !state.darkMode;
   applyTheme();
   save();
@@ -1213,29 +1320,21 @@ function toggleDarkTheme(){
 }
 
 function toggleChromeCollapsed(){
+  captureLiveEditorIntoState();
   const ta = document.getElementById("twText");
   const taScroll = ta ? ta.scrollTop : null;
-  const selStart = ta ? ta.selectionStart : null;
-  const selEnd = ta ? ta.selectionEnd : null;
-
   state.chromeCollapsed = !state.chromeCollapsed;
   applyTheme();
-
   const collapseBtn = document.getElementById("collapseBtn");
   if (collapseBtn) {
     collapseBtn.textContent = state.chromeCollapsed ? "▾ Развернуть панель" : "▴ Свернуть шапку";
   }
-
-  if (ta && typeof taScroll === "number") {
-    ta.scrollTop = taScroll;
-    if (typeof selStart === "number" && typeof selEnd === "number") {
-      try { ta.setSelectionRange(selStart, selEnd); } catch(e){}
-    }
-  }
+  if (ta && typeof taScroll === "number") ta.scrollTop = taScroll;
   save();
 }
 
 function toggleMargins(btnEl){
+  captureLiveEditorIntoState();
   state.showMargins = !state.showMargins;
   const ws = document.getElementById("paperWorkspace");
   const metaRight = document.getElementById("twMarginMeta");
@@ -1264,6 +1363,10 @@ function sanitizeFilename(name="book"){
 }
 
 function textToParagraphsHtml(text=""){
+  if (isHtmlString(text)) {
+    const clean = String(text).trim();
+    return clean ? `<div>${clean}</div>` : "<p></p>";
+  }
   const blocks = String(text).replace(/\r\n/g, "\n").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
   if (!blocks.length) return "<p></p>";
   return blocks.map(p => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
@@ -1320,13 +1423,14 @@ function formatBookMarkdown(b){
   if (synopsis) parts.push(`> ${synopsis.replace(/\r\n/g, "\n").replace(/\n/g, "\n> ")}`);
   chData.chapters.forEach((ch, idx) => {
     const chTitle = (ch.title || `Глава ${idx + 1}`).trim();
-    const chText = (ch.text || "").trim();
+    const chText = isHtmlString(ch.text || "") ? editorHtmlToPlainText(ch.text || "") : String(ch.text || "").trim();
     parts.push(`## ${chTitle}\n\n${chText}`);
   });
   return parts.join("\n\n---\n\n").trim() + "\n";
 }
 
 function exportBook(bookId, format="md"){
+  captureLiveEditorIntoState();
   const b = state.books.find(x => x.id === bookId) || activeBook();
   if (!b) return;
   const isDoc = format === "doc";
@@ -1351,8 +1455,13 @@ function setSyncCfg(cfg){
   updateSyncUI();
 }
 function save(skipSync=false){
+  captureLiveEditorIntoState();
   state.updated = Date.now();
-  localStorage.setItem("fable-v2", JSON.stringify(state));
+  try {
+    localStorage.setItem("fable-v2", JSON.stringify(state));
+  } catch (e) {
+    console.error("LocalStorage save error:", e);
+  }
   if (!skipSync) scheduleSync();
 }
 function scheduleSync(){
@@ -1360,7 +1469,7 @@ function scheduleSync(){
   if (!cfg.gistId || !cfg.token) return;
   updateSyncUI("busy", "Сохранение...");
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => syncNow(false), 1800);
+  syncTimer = setTimeout(() => syncNow(false), 1200);
 }
 function updateSyncUI(status, text){
   let cfg = getSyncCfg();
@@ -1374,6 +1483,63 @@ function updateSyncUI(status, text){
   }
   dot.className = "sync-dot " + (status || "ok");
   label.textContent = text || "Синхронизировано";
+}
+
+function mergeChaptersLists(localBook, remoteBook){
+  const locChData = normalizeChapters(localBook);
+  const remChData = normalizeChapters(remoteBook);
+  const locMap = new Map(locChData.chapters.map(c => [c.id, c]));
+  const remMap = new Map(remChData.chapters.map(c => [c.id, c]));
+  const allIds = [];
+
+  for (const c of locChData.chapters) if (!allIds.includes(c.id)) allIds.push(c.id);
+  for (const c of remChData.chapters) if (!allIds.includes(c.id)) allIds.push(c.id);
+
+  const mergedChapters = allIds.map((id, idx) => {
+    const lCh = locMap.get(id);
+    const rCh = remMap.get(id);
+    if (!lCh) return rCh;
+    if (!rCh) return lCh;
+
+    const lWords = countWords(lCh.text || "");
+    const rWords = countWords(rCh.text || "");
+    const lUpd = lCh.updated || localBook.updated || 0;
+    const rUpd = rCh.updated || remoteBook.updated || 0;
+
+    // Если в локальной главе больше текста и она новее или почти совпадает по времени — сохраняем локальный текст
+    let pickLocalText = lUpd >= rUpd;
+    if (lWords > rWords && (lUpd + 300000 >= rUpd)) {
+      pickLocalText = true;
+    }
+
+    const chosen = pickLocalText ? lCh : rCh;
+    const other = pickLocalText ? rCh : lCh;
+    return {
+      ...other,
+      ...chosen,
+      title: (pickLocalText ? lCh.title : rCh.title) ?? (`Глава ${idx + 1}`),
+      text: pickLocalText ? (lCh.text ?? "") : (rCh.text ?? ""),
+      annotations: (lCh.annotations && lCh.annotations.length >= (rCh.annotations?.length || 0))
+        ? lCh.annotations
+        : (rCh.annotations || []),
+      updated: Math.max(lUpd, rUpd)
+    };
+  });
+
+  const locTotalWords = totalBookWords(localBook);
+  const remTotalWords = totalBookWords(remoteBook);
+  const preferLocalActive = locTotalWords >= remTotalWords || (localBook.updated || 0) >= (remoteBook.updated || 0);
+  const activeChapterId = preferLocalActive
+    ? (mergedChapters.some(c => c.id === locChData.activeChapterId) ? locChData.activeChapterId : mergedChapters[0]?.id)
+    : (mergedChapters.some(c => c.id === remChData.activeChapterId) ? remChData.activeChapterId : mergedChapters[0]?.id);
+  const cur = mergedChapters.find(c => c.id === activeChapterId) || mergedChapters[0];
+
+  return {
+    chapters: mergedChapters,
+    activeChapterId: cur?.id || "",
+    chapterTitle: cur?.title || "Глава 1",
+    manuscript: cur?.text || ""
+  };
 }
 
 function mergeByUpdated(arrA=[], arrB=[], deleted={}){
@@ -1397,35 +1563,68 @@ function mergeStates(local, remote){
   const deleted = {...(remote.deletedIds || {}), ...(local.deletedIds || {})};
   const notes = mergeByUpdated(remote.notes || [], local.notes || [], deleted);
 
-  const bookMap = new Map();
-  for (const b of (remote.books || [])) {
-    if (!b?.id || deleted[b.id]) continue;
-    bookMap.set(b.id, {...b, updated: b.updated || 0});
-  }
-  for (const b of (local.books || [])) {
-    if (!b?.id || deleted[b.id]) continue;
-    const prev = bookMap.get(b.id);
-    if (!prev || (b.updated || 0) >= (prev.updated || 0)) {
-      bookMap.set(b.id, {...b, updated: b.updated || 0});
-    }
-  }
+  const remBooks = Array.isArray(remote.books) ? remote.books : [];
+  const locBooks = Array.isArray(local.books) ? local.books : [];
+  const remMap = new Map(remBooks.filter(b => b?.id && !deleted[b.id]).map(b => [b.id, b]));
+  const locMap = new Map(locBooks.filter(b => b?.id && !deleted[b.id]).map(b => [b.id, b]));
+  const allBookIds = [];
+  for (const b of locBooks) if (b?.id && !deleted[b.id] && !allBookIds.includes(b.id)) allBookIds.push(b.id);
+  for (const b of remBooks) if (b?.id && !deleted[b.id] && !allBookIds.includes(b.id)) allBookIds.push(b.id);
+
+  const books = allBookIds.map(id => {
+    const lb = locMap.get(id);
+    const rb = remMap.get(id);
+    if (!lb) return rb;
+    if (!rb) return lb;
+
+    const mergedCh = mergeChaptersLists(lb, rb);
+    const lWords = totalBookWords(lb);
+    const rWords = totalBookWords(rb);
+    const useLocalMeta = (lb.updated || 0) >= (rb.updated || 0) || lWords > rWords;
+    const metaBase = useLocalMeta ? lb : rb;
+
+    return {
+      ...rb,
+      ...lb,
+      title: metaBase.title ?? lb.title ?? rb.title ?? "Без названия",
+      author: metaBase.author ?? lb.author ?? rb.author ?? "",
+      synopsis: metaBase.synopsis ?? lb.synopsis ?? rb.synopsis ?? "",
+      coverColor: metaBase.coverColor || lb.coverColor || rb.coverColor || COVER_COLORS[0],
+      coverImage: metaBase.coverImage || lb.coverImage || rb.coverImage || "",
+      ...mergedCh,
+      characters: mergeByUpdated(rb.characters || [], lb.characters || [], deleted),
+      locations: mergeByUpdated(rb.locations || [], lb.locations || [], deleted),
+      world: mergeByUpdated(rb.world || [], lb.world || [], deleted),
+      tracks: (lb.tracks && lb.tracks.length >= (rb.tracks?.length || 0)) ? lb.tracks : (rb.tracks || defaultTracks()),
+      timeline: mergeByUpdated(rb.timeline || [], lb.timeline || [], deleted),
+      updated: Math.max(lb.updated || 0, rb.updated || 0)
+    };
+  });
 
   const tagMap = new Map();
   (remote.tags || []).forEach(t => tagMap.set(t.name, t));
   (local.tags || []).forEach(t => tagMap.set(t.name, t));
 
-  const useRemote = (remote.updated || 0) > (local.updated || 0);
-  const books = Array.from(bookMap.values());
+  const locActiveBook = books.find(b => b.id === local.activeBookId);
+  const remActiveBook = books.find(b => b.id === remote.activeBookId);
+  let activeBookId = local.activeBookId;
+  if (!locActiveBook && remActiveBook) activeBookId = remActiveBook.id;
+  else if (!locActiveBook && books[0]) activeBookId = books[0].id;
+
+  const locWordsAll = (local.books || []).reduce((s, b) => s + totalBookWords(b), 0);
+  const remWordsAll = (remote.books || []).reduce((s, b) => s + totalBookWords(b), 0);
+  const useRemotePrefs = (remote.updated || 0) > (local.updated || 0) && remWordsAll >= locWordsAll;
+
   return normalizeState({
     books: books.length ? books : [defaultBook()],
-    activeBookId: local.activeBookId || remote.activeBookId || books[0]?.id,
+    activeBookId,
     notes,
     deletedIds: deleted,
     tags: Array.from(tagMap.values()),
-    accent: useRemote ? remote.accent : local.accent,
-    typewriterSound: useRemote ? remote.typewriterSound : local.typewriterSound,
-    focusHighlight: useRemote ? remote.focusHighlight : local.focusHighlight,
-    showMargins: useRemote ? remote.showMargins : local.showMargins,
+    accent: useRemotePrefs ? remote.accent : local.accent,
+    typewriterSound: useRemotePrefs ? remote.typewriterSound : local.typewriterSound,
+    focusHighlight: useRemotePrefs ? remote.focusHighlight : local.focusHighlight,
+    showMargins: useRemotePrefs ? remote.showMargins : local.showMargins,
     darkMode: local.darkMode,
     chromeCollapsed: local.chromeCollapsed,
     updated: Math.max(local.updated || 0, remote.updated || 0, Date.now())
@@ -1433,6 +1632,12 @@ function mergeStates(local, remote){
 }
 
 async function syncNow(manual=false){
+  captureLiveEditorIntoState();
+  try {
+    localStorage.setItem("fable-v2", JSON.stringify(state));
+    localStorage.setItem("fable-pre-sync-backup", JSON.stringify(state));
+  } catch (e) {}
+
   let cfg = getSyncCfg();
   if (!cfg.gistId || !cfg.token){
     if (manual){ page = "settings"; render(); toast("Укажи Gist ID и токен в настройках"); }
@@ -1455,6 +1660,9 @@ async function syncNow(manual=false){
     if (fileObj?.content) {
       try { remote = JSON.parse(fileObj.content); } catch(e){ remote = {}; }
     }
+
+    // Повторно подхватываем свежий текст из редактора, пока шёл сетевой запрос
+    captureLiveEditorIntoState();
     const merged = mergeStates(state, remote);
     state = merged;
     localStorage.setItem("fable-v2", JSON.stringify(state));
@@ -1468,7 +1676,7 @@ async function syncNow(manual=false){
     });
     if (!patchRes.ok) throw new Error("Write failed: " + patchRes.status);
 
-    if (page !== "writing" || manual) {
+    if (manual && page !== "writing") {
       render();
     }
     updateSyncUI("ok", "Синхронизировано");
@@ -1476,9 +1684,24 @@ async function syncNow(manual=false){
   } catch(err){
     console.error(err);
     updateSyncUI("err", "Ошибка sync");
-    if (manual) toast("Ошибка синхронизации. Проверь ID и токен.");
+    if (manual) toast("Ошибка синхронизации. Текст сохранён локально.");
   } finally {
     isSyncing = false;
+  }
+}
+
+function restorePreSyncBackup(){
+  try {
+    const raw = localStorage.getItem("fable-pre-sync-backup");
+    if (!raw) return toast("Локальный бэкап не найден");
+    const parsed = JSON.parse(raw);
+    if (!confirm("Восстановить состояние из последнего локального бэкапа перед синхронизацией?")) return;
+    state = normalizeState(parsed);
+    save(true);
+    render();
+    toast("Восстановлено из локального бэкапа");
+  } catch (e) {
+    toast("Не удалось прочитать локальный бэкап");
   }
 }
 
@@ -1553,6 +1776,8 @@ function heading(kicker, title, sub, button=""){
 }
 
 function render(){
+  captureLiveEditorIntoState();
+  save(true);
   stopVoiceDictation(true);
   applyTheme();
   document.documentElement.style.setProperty("--accent", state.accent || "#8b5360");
@@ -1702,6 +1927,7 @@ function renderBooks(root){
 }
 
 function selectBook(id){
+  captureLiveEditorIntoState();
   state.activeBookId = id;
   linkingFromId = null;
   save();
@@ -1756,6 +1982,7 @@ function renderBookWorkspace(container, b){
 }
 
 function addChapter(){
+  captureLiveEditorIntoState();
   const b = activeBook();
   activeChapter(b);
   const nextNum = b.chapters.length + 1;
@@ -1771,6 +1998,7 @@ function addChapter(){
 }
 
 function selectChapter(chapterId){
+  captureLiveEditorIntoState();
   const b = activeBook();
   const ch = (b.chapters || []).find(c => c.id === chapterId);
   if (!ch) return;
@@ -1783,6 +2011,7 @@ function selectChapter(chapterId){
 }
 
 function deleteCurrentChapter(){
+  captureLiveEditorIntoState();
   const b = activeBook();
   activeChapter(b);
   if (b.chapters.length <= 1) return toast("В книге должна остаться хотя бы одна глава");
@@ -1799,31 +2028,31 @@ function deleteCurrentChapter(){
   toast("Глава удалена");
 }
 
+function getSelectedTextInEditor(editor){
+  if (!editor) return "";
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return "";
+  const range = sel.getRangeAt(0);
+  if (!editor.contains(range.startContainer) || !editor.contains(range.endContainer)) return "";
+  return sel.toString().trim().slice(0, 140);
+}
+
 function openMarginNoteModal(noteId=null){
+  captureLiveEditorIntoState();
   const b = activeBook();
   const ch = activeChapter(b);
   ch.annotations = ch.annotations || [];
   const existing = noteId ? ch.annotations.find(a => a.id === noteId) : null;
 
-  const ta = document.getElementById("twText");
+  const editor = document.getElementById("twText");
   let quote = existing ? (existing.quote || "") : "";
-  let start = existing ? existing.start : null;
-  let end = existing ? existing.end : null;
 
-  if (!existing && ta) {
-    const s = ta.selectionStart ?? 0;
-    const e = ta.selectionEnd ?? 0;
-    if (e > s) {
-      quote = ta.value.slice(s, e).trim().slice(0, 140);
-      start = s;
-      end = e;
-    } else if (pendingSelection.quote) {
-      quote = pendingSelection.quote;
-      start = pendingSelection.start;
-      end = pendingSelection.end;
-    }
+  if (!existing && editor) {
+    const selected = getSelectedTextInEditor(editor);
+    if (selected) quote = selected;
+    else if (pendingSelection.quote) quote = pendingSelection.quote;
   }
-  pendingSelection = { quote, start, end };
+  pendingSelection = { quote };
 
   openModal(`
     <button class="close" onclick="closeModal()">×</button>
@@ -1862,15 +2091,14 @@ function saveMarginNote(noteId=""){
     ch.annotations.push({
       id: "mn-" + uid(),
       quote: pendingSelection.quote || "",
-      start: pendingSelection.start,
-      end: pendingSelection.end,
       text,
       tilt: ((Math.random() * 2.2) - 1.1).toFixed(2) + "deg",
       updated: Date.now()
     });
   }
-  pendingSelection = { quote: "", start: null, end: null };
+  pendingSelection = { quote: "" };
   state.showMargins = true;
+  ch.updated = Date.now();
   b.updated = Date.now();
   save();
   closeModal();
@@ -1879,41 +2107,180 @@ function saveMarginNote(noteId=""){
 }
 
 function deleteMarginNote(noteId){
+  captureLiveEditorIntoState();
   const b = activeBook();
   const ch = activeChapter(b);
   ch.annotations = (ch.annotations || []).filter(a => a.id !== noteId);
+  ch.updated = Date.now();
   b.updated = Date.now();
   save();
   render();
   toast("Пометка убрана");
 }
 
+function findTextRangeInElement(rootEl, needle){
+  const clean = (needle || "").trim();
+  if (!rootEl || !clean) return null;
+
+  const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let fullText = "";
+  let node;
+  while ((node = walker.nextNode())) {
+    const val = node.nodeValue || "";
+    if (!val.length) continue;
+    nodes.push({ node, start: fullText.length, end: fullText.length + val.length });
+    fullText += val;
+  }
+
+  let matchIdx = fullText.indexOf(clean);
+  let matchLen = clean.length;
+
+  if (matchIdx < 0) {
+    const normFull = fullText.replace(/\s+/g, " ");
+    const normNeedle = clean.replace(/\s+/g, " ");
+    const normIdx = normFull.indexOf(normNeedle);
+    if (normIdx >= 0) {
+      let origIdx = 0;
+      let nIdx = 0;
+      while (origIdx < fullText.length && nIdx < normIdx) {
+        if (/\s/.test(fullText[origIdx])) {
+          while (origIdx < fullText.length && /\s/.test(fullText[origIdx])) origIdx++;
+          nIdx++;
+        } else {
+          origIdx++;
+          nIdx++;
+        }
+      }
+      matchIdx = origIdx;
+      let counted = 0;
+      let endOrig = origIdx;
+      while (endOrig < fullText.length && counted < normNeedle.length) {
+        if (/\s/.test(fullText[endOrig])) {
+          while (endOrig < fullText.length && /\s/.test(fullText[endOrig])) endOrig++;
+          counted++;
+        } else {
+          endOrig++;
+          counted++;
+        }
+      }
+      matchLen = Math.max(1, endOrig - matchIdx);
+    }
+  }
+
+  if (matchIdx < 0) return null;
+  const matchEnd = matchIdx + matchLen;
+  const range = document.createRange();
+  let setStart = false;
+
+  for (const item of nodes) {
+    if (item.end <= matchIdx) continue;
+    if (item.start >= matchEnd) break;
+    if (!setStart) {
+      range.setStart(item.node, Math.max(0, matchIdx - item.start));
+      setStart = true;
+    }
+    range.setEnd(item.node, Math.min(item.node.nodeValue.length, matchEnd - item.start));
+  }
+
+  return setStart ? range : null;
+}
+
 function locateMarginQuote(noteId){
   const b = activeBook();
   const ch = activeChapter(b);
   const note = (ch.annotations || []).find(a => a.id === noteId);
-  const ta = document.getElementById("twText");
-  if (!note || !ta) return;
+  const editor = document.getElementById("twText");
+  if (!note || !editor) return;
 
-  const val = ta.value || "";
-  let idx = -1;
-  let len = 0;
-  if (note.quote) {
-    idx = val.indexOf(note.quote);
-    len = note.quote.length;
-  }
-  if (idx < 0 && typeof note.start === "number" && typeof note.end === "number" && note.end <= val.length) {
-    idx = note.start;
-    len = note.end - note.start;
-  }
-  if (idx >= 0 && len > 0) {
-    ta.focus({ preventScroll: true });
-    ta.setSelectionRange(idx, idx + len);
-    const approxLine = val.slice(0, idx).split("\n").length - 1;
-    ta.scrollTop = Math.max(0, approxLine * 33 - ta.clientHeight * 0.35);
-  } else {
+  if (!note.quote) {
     openMarginNoteModal(noteId);
+    return;
   }
+
+  const range = findTextRangeInElement(editor, note.quote);
+  if (!range) {
+    openMarginNoteModal(noteId);
+    toast("Фраза не найдена в главе — открываю пометку");
+    return;
+  }
+
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+
+  const rect = range.getBoundingClientRect();
+  const editorRect = editor.getBoundingClientRect();
+  const targetTop = editor.scrollTop + (rect.top - editorRect.top) - editor.clientHeight * 0.35;
+  editor.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+  editor.focus({ preventScroll: true });
+}
+
+function applyFormatCmd(cmd, value=null){
+  const editor = document.getElementById("twText");
+  if (!editor) return;
+  editor.focus({ preventScroll: true });
+  try {
+    document.execCommand(cmd, false, value);
+  } catch (e) {}
+  editor.dispatchEvent(new Event("input", { bubbles: true }));
+  updateFormatButtons();
+}
+
+function insertQuoteBlock(){
+  const editor = document.getElementById("twText");
+  if (!editor) return;
+  editor.focus({ preventScroll: true });
+  const sel = window.getSelection();
+  const selectedText = sel && sel.rangeCount > 0 ? sel.toString() : "";
+  try {
+    document.execCommand("formatBlock", false, "blockquote");
+    if (!selectedText && sel && sel.rangeCount > 0) {
+      const anchor = sel.anchorNode;
+      const bq = anchor?.nodeType === 1 ? anchor.closest("blockquote") : anchor?.parentElement?.closest("blockquote");
+      if (bq && !bq.textContent.trim()) {
+        bq.innerHTML = "Цитата или реплика…<br>";
+      }
+    }
+  } catch (e) {}
+  editor.dispatchEvent(new Event("input", { bubbles: true }));
+  updateFormatButtons();
+}
+
+function clearEditorFormatting(){
+  const editor = document.getElementById("twText");
+  if (!editor) return;
+  editor.focus({ preventScroll: true });
+  try {
+    document.execCommand("removeFormat", false, null);
+    document.execCommand("justifyLeft", false, null);
+    document.execCommand("formatBlock", false, "div");
+  } catch (e) {}
+  editor.dispatchEvent(new Event("input", { bubbles: true }));
+  updateFormatButtons();
+  toast("Форматирование очищено");
+}
+
+function updateFormatButtons(){
+  const states = {
+    bold: false,
+    italic: false,
+    underline: false,
+    strikeThrough: false,
+    justifyLeft: false,
+    justifyCenter: false,
+    justifyRight: false,
+    justifyFull: false
+  };
+  try {
+    for (const k of Object.keys(states)) {
+      states[k] = !!document.queryCommandState(k);
+    }
+  } catch (e) {}
+  document.querySelectorAll("[data-fmt-cmd]").forEach(btn => {
+    const c = btn.dataset.fmtCmd;
+    btn.classList.toggle("active", !!states[c]);
+  });
 }
 
 const KEY_ROWS = [
@@ -1928,6 +2295,7 @@ function renderTypewriter(container, b){
   const marginsOn = !!state.showMargins;
   const ch = activeChapter(b);
   const annotations = ch.annotations || [];
+  const initialHtml = ensureEditorHtml(ch.text || "");
 
   container.innerHTML = `
     <div class="chapter-strip" id="chapterStrip">
@@ -1961,19 +2329,34 @@ function renderTypewriter(container, b){
       <span class="voice-status" id="twVoiceStatus">Глава ${b.chapters.findIndex(c => c.id === ch.id) + 1} из ${b.chapters.length} · всего ${totalBookWords(b)} сл.</span>
     </div>
 
+    <div class="format-toolbar" id="formatToolbar" aria-label="Форматирование текста">
+      <button type="button" class="fmt-btn" data-fmt-cmd="bold" onmousedown="event.preventDefault()" onclick="applyFormatCmd('bold')" title="Жирный"><b>B</b></button>
+      <button type="button" class="fmt-btn" data-fmt-cmd="italic" onmousedown="event.preventDefault()" onclick="applyFormatCmd('italic')" title="Курсив"><i>I</i></button>
+      <button type="button" class="fmt-btn" data-fmt-cmd="underline" onmousedown="event.preventDefault()" onclick="applyFormatCmd('underline')" title="Подчёркнутый"><u>U</u></button>
+      <button type="button" class="fmt-btn" data-fmt-cmd="strikeThrough" onmousedown="event.preventDefault()" onclick="applyFormatCmd('strikeThrough')" title="Зачёркнутый"><s>S</s></button>
+      <span class="fmt-sep"></span>
+      <button type="button" class="fmt-btn" data-fmt-cmd="justifyLeft" onmousedown="event.preventDefault()" onclick="applyFormatCmd('justifyLeft')" title="По левому краю">≡L</button>
+      <button type="button" class="fmt-btn" data-fmt-cmd="justifyCenter" onmousedown="event.preventDefault()" onclick="applyFormatCmd('justifyCenter')" title="По центру">≡C</button>
+      <button type="button" class="fmt-btn" data-fmt-cmd="justifyRight" onmousedown="event.preventDefault()" onclick="applyFormatCmd('justifyRight')" title="По правому краю">≡R</button>
+      <button type="button" class="fmt-btn" data-fmt-cmd="justifyFull" onmousedown="event.preventDefault()" onclick="applyFormatCmd('justifyFull')" title="По ширине">≡J</button>
+      <span class="fmt-sep"></span>
+      <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="insertQuoteBlock()" title="Блок цитаты">❝ Цитата</button>
+      <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="clearEditorFormatting()" title="Сбросить оформление">Tx</button>
+    </div>
+
     <div class="machine-assembly ${focusOn ? "lit" : ""}" id="machineAssembly">
       <div class="paper-sheet">
         <div class="machine-beam"></div>
         <div class="strike-pulse"></div>
         <div class="tw-footer-meta">
-          <span id="twStats">${countWords(ch.text)} слов · ${(ch.text || "").length} знаков</span>
+          <span id="twStats">${countWords(initialHtml)} слов · ${editorHtmlToPlainText(initialHtml).length} знаков</span>
           <span id="twMarginMeta">${marginsOn ? "Поля открыты · выдели текст для пометки" : "Поля скрыты · автосохранение"}</span>
         </div>
 
         <div class="paper-workspace ${marginsOn ? "" : "no-margins"}" id="paperWorkspace">
           <div class="tw-upward-stack" id="twUpwardStack">
             <input class="tw-chapter-title" id="twChapter" value="${esc(ch.title ?? "Глава 1")}" placeholder="Название главы или сцены…">
-            <textarea class="tw-textarea" id="twText" placeholder="Печатай или вставь текст здесь…" spellcheck="true">${esc(ch.text || "")}</textarea>
+            <div class="tw-editor" id="twText" contenteditable="true" spellcheck="true" data-placeholder="Печатай или вставь текст здесь…">${initialHtml}</div>
           </div>
 
           <aside class="paper-margin-col" aria-label="Поле листа для пометок">
@@ -2039,7 +2422,7 @@ function renderTypewriter(container, b){
 
   const assembly = document.getElementById("machineAssembly");
   const chapterInput = document.getElementById("twChapter");
-  const ta = document.getElementById("twText");
+  const editor = document.getElementById("twText");
   const stack = document.getElementById("twUpwardStack");
   const statsEl = document.getElementById("twStats");
   const keyBadge = document.getElementById("lastKeyBadge");
@@ -2049,8 +2432,8 @@ function renderTypewriter(container, b){
   function guardScrollAfterTick(targetScroll){
     if (typeof targetScroll !== "number" || targetScroll <= 0) return;
     const restoreIfReset = () => {
-      if (ta && ta.scrollTop === 0 && ta.scrollHeight > ta.clientHeight) {
-        ta.scrollTop = targetScroll;
+      if (editor && editor.scrollTop === 0 && editor.scrollHeight > editor.clientHeight) {
+        editor.scrollTop = targetScroll;
       }
       if (stack && stack.scrollTop !== 0) {
         stack.scrollTop = 0;
@@ -2061,26 +2444,33 @@ function renderTypewriter(container, b){
     setTimeout(restoreIfReset, 0);
   }
 
-  ta.addEventListener("scroll", () => {
-    lastKnownScrollTop = ta.scrollTop;
+  editor.addEventListener("scroll", () => {
+    lastKnownScrollTop = editor.scrollTop;
     if (stack && stack.scrollTop !== 0) stack.scrollTop = 0;
   }, { passive: true });
 
-  function captureSelection(){
-    if (!ta) return;
-    const s = ta.selectionStart ?? 0;
-    const e = ta.selectionEnd ?? 0;
-    if (e > s) {
-      pendingSelection = {
-        quote: ta.value.slice(s, e).trim().slice(0, 140),
-        start: s,
-        end: e
-      };
+  editor.addEventListener("paste", e => {
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData)?.getData("text/plain") || "";
+    if (!text) return;
+    try {
+      document.execCommand("insertText", false, text);
+    } catch (err) {
+      editor.append(document.createTextNode(text));
+      editor.dispatchEvent(new Event("input", { bubbles: true }));
     }
+  });
+
+  function captureSelection(){
+    const selected = getSelectedTextInEditor(editor);
+    if (selected) {
+      pendingSelection = { quote: selected };
+    }
+    updateFormatButtons();
   }
-  ta.addEventListener("select", captureSelection);
-  ta.addEventListener("mouseup", captureSelection);
-  ta.addEventListener("keyup", captureSelection);
+  document.addEventListener("selectionchange", captureSelection);
+  editor.addEventListener("mouseup", updateFormatButtons);
+  editor.addEventListener("keyup", updateFormatButtons);
 
   let strikeTimer = null;
   function triggerBailStrike(){
@@ -2127,62 +2517,88 @@ function renderTypewriter(container, b){
   }
 
   function insertFromPhysicalKey(key){
-    const prevScroll = ta.scrollTop;
-    ta.focus({ preventScroll: true });
-    const start = ta.selectionStart ?? ta.value.length;
-    const end = ta.selectionEnd ?? start;
+    const prevScroll = editor.scrollTop;
+    editor.focus({ preventScroll: true });
     const value = key === "SPACE" ? " " : key;
-    ta.setRangeText(value, start, end, "end");
-    ta.dispatchEvent(new Event("input", {bubbles:true}));
-    if (prevScroll > 0 && ta.scrollTop === 0) ta.scrollTop = prevScroll;
-    guardScrollAfterTick(ta.scrollTop);
+    try {
+      document.execCommand("insertText", false, value);
+    } catch (err) {
+      editor.append(document.createTextNode(value));
+    }
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+    if (prevScroll > 0 && editor.scrollTop === 0) editor.scrollTop = prevScroll;
+    guardScrollAfterTick(editor.scrollTop);
     playKeySound();
     triggerBailStrike();
     flashKey(value);
   }
 
   function updateStats(){
-    const text = ta.value || "";
-    const words = countWords(text);
-    statsEl.textContent = `${words} слов · ${text.length} знаков`;
+    const html = editor.innerHTML || "";
+    const plain = editorHtmlToPlainText(html);
+    const words = countWords(plain);
+    statsEl.textContent = `${words} слов · ${plain.length} знаков`;
     const activePill = container.querySelector(".chapter-pill.active .chapter-words");
     if (activePill) activePill.textContent = `${words} сл.`;
   }
 
   let saveDebounce = null;
   function persistManuscript(){
-    const scrollBeforeSave = ta.scrollTop || lastKnownScrollTop;
+    const scrollBeforeSave = editor.scrollTop || lastKnownScrollTop;
+    const now = Date.now();
     ch.title = chapterInput.value;
-    ch.text = ta.value;
+    ch.text = editor.innerHTML;
+    ch.updated = now;
     if (b.chapters[0]?.id === ch.id) {
       b.chapterTitle = ch.title;
       b.manuscript = ch.text;
     }
-    b.updated = Date.now();
+    b.updated = now;
+    state.updated = now;
     updateStats();
-    if (scrollBeforeSave > 0 && ta.scrollTop === 0) {
-      ta.scrollTop = scrollBeforeSave;
+
+    try {
+      localStorage.setItem("fable-v2", JSON.stringify(state));
+    } catch (e) {}
+
+    if (scrollBeforeSave > 0 && editor.scrollTop === 0) {
+      editor.scrollTop = scrollBeforeSave;
     }
-    guardScrollAfterTick(ta.scrollTop || scrollBeforeSave);
+    guardScrollAfterTick(editor.scrollTop || scrollBeforeSave);
 
     clearTimeout(saveDebounce);
-    saveDebounce = setTimeout(() => save(), 220);
+    saveDebounce = setTimeout(() => scheduleSync(), 250);
   }
 
+  editor.addEventListener("blur", () => {
+    persistManuscript();
+    save();
+  });
+
   chapterInput.addEventListener("input", () => {
+    const now = Date.now();
     ch.title = chapterInput.value;
+    ch.updated = now;
     if (b.chapters[0]?.id === ch.id) b.chapterTitle = ch.title;
-    b.updated = Date.now();
+    b.updated = now;
+    state.updated = now;
+    try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch (e) {}
     const idx = b.chapters.findIndex(c => c.id === ch.id);
     const activeLabel = container.querySelector(".chapter-pill.active span:first-child");
     if (activeLabel && idx >= 0) activeLabel.textContent = `${idx + 1}. ${ch.title || "Без названия"}`;
     clearTimeout(saveDebounce);
-    saveDebounce = setTimeout(() => save(), 220);
+    saveDebounce = setTimeout(() => scheduleSync(), 250);
   });
 
-  ta.addEventListener("keydown", e => {
-    const prevScroll = ta.scrollTop;
+  editor.addEventListener("keydown", e => {
+    const prevScroll = editor.scrollTop;
     lastKnownScrollTop = prevScroll;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === "b") { e.preventDefault(); applyFormatCmd("bold"); return; }
+      if (k === "i") { e.preventDefault(); applyFormatCmd("italic"); return; }
+      if (k === "u") { e.preventDefault(); applyFormatCmd("underline"); return; }
+    }
     if ((!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) || e.key === "Enter" || e.key === "Backspace") {
       playKeySound();
       triggerBailStrike();
@@ -2204,9 +2620,10 @@ function renderTypewriter(container, b){
     spaceKey.addEventListener("click", () => insertFromPhysicalKey("SPACE"));
   }
 
-  ta.addEventListener("input", persistManuscript);
+  editor.addEventListener("input", persistManuscript);
 
   updateStats();
+  updateFormatButtons();
   if (stack) stack.scrollTop = 0;
 }
 
@@ -2966,6 +3383,7 @@ function attachOptions(chosenType="", chosenId=""){
 }
 
 function editNote(id=null, presetType="", presetId=""){
+  captureLiveEditorIntoState();
   const n = id
     ? state.notes.find(x => x.id === id)
     : { title:"", body:"", tag:state.tags[0]?.name||"", tags:[], stars:0, color:SHEET_COLORS[0], image:"", audio:"", audioName:"", attachType:presetType, attachId:presetId };
@@ -3179,11 +3597,12 @@ function searchLibrary(q){
 
 function renderSettings(root){
   const cfg = getSyncCfg();
+  const hasBackup = !!localStorage.getItem("fable-pre-sync-backup");
   root.innerHTML = heading("НАСТРОЙКИ", "Оформление и синхронизация", "Облако через GitHub Gist, ночной режим, цвета и резервные копии.") +
     `<div class="settings-grid">
       <div class="panel" style="grid-column:1/-1">
         <h3 style="font:22px Georgia,serif;margin:0 0 6px">Облачная синхронизация (GitHub Gist)</h3>
-        <p class="sub">Укажи Gist ID и токен на ПК и на телефоне — данные будут объединяться автоматически.</p>
+        <p class="sub">Текст глав с большим объёмом защищён от случайной перезаписи старой версией с другого устройства.</p>
         <div class="row" style="flex-wrap:wrap">
           <div><label>Gist ID</label><input id="cfgGistId" value="${esc(cfg.gistId)}" placeholder="ID секретного Gist"></div>
           <div><label>GitHub Token (Gists: Read & Write)</label><input id="cfgToken" type="password" value="${esc(cfg.token)}" placeholder="github_pat_..."></div>
@@ -3191,6 +3610,7 @@ function renderSettings(root){
         <div class="form-actions" style="justify-content:flex-start">
           <button class="btn" onclick="saveSyncSettings()">Сохранить и синхронизировать</button>
           <button class="btn secondary" onclick="clearSyncSettings()">Отключить</button>
+          ${hasBackup ? `<button class="btn ghost" onclick="restorePreSyncBackup()">↩ Откатить к бэкапу до sync</button>` : ""}
         </div>
       </div>
 
@@ -3268,6 +3688,8 @@ document.getElementById("modal").addEventListener("click", e => { if (e.target.i
 document.getElementById("nav").addEventListener("click", e => {
   const b = e.target.closest("button[data-page]");
   if (!b) return;
+  captureLiveEditorIntoState();
+  save(true);
   page = b.dataset.page;
   linkingFromId = null;
   render();
@@ -3278,6 +3700,7 @@ window.addEventListener("resize", () => {
 });
 
 function exportData(){
+  captureLiveEditorIntoState();
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -3299,7 +3722,20 @@ function importData(file){
   r.readAsText(file);
 }
 
-document.addEventListener("visibilitychange", () => { if (!document.hidden) syncNow(false); });
+document.addEventListener("visibilitychange", () => {
+  captureLiveEditorIntoState();
+  try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch (e) {}
+  if (!document.hidden) syncNow(false);
+});
+window.addEventListener("pagehide", () => {
+  captureLiveEditorIntoState();
+  try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch (e) {}
+});
+window.addEventListener("beforeunload", () => {
+  captureLiveEditorIntoState();
+  try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch (e) {}
+});
+
 render();
 updateSyncUI();
 syncNow(false);
