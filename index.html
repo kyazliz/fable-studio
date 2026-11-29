@@ -348,11 +348,6 @@ body.dark .paper-cylinder{background:linear-gradient(180deg,#3d3730 0%,#63594e 1
 @keyframes carriageReturn{0%{transform:translateX(-5px)}35%{transform:translateX(5px)}100%{transform:translateX(0)}}
 
 .tl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.tl-top-scrollbar{
-  overflow-x:auto;overflow-y:hidden;height:16px;margin-bottom:8px;
-  border-radius:999px;background:var(--surface-soft);border:1px solid var(--line)
-}
-.tl-top-scrollbar-inner{height:1px}
 .tl-canvas-wrap{padding:18px 18px 26px;min-height:280px;background:radial-gradient(ellipse at 10% 0%,var(--surface) 0%,transparent 55%),var(--bg);border:1px solid var(--line);border-radius:18px;position:relative;overflow-x:auto;overflow-y:visible;overscroll-behavior-x:contain;box-shadow:var(--shadow)}
 .tl-board{position:relative;width:max-content;min-width:100%;padding:12px 28px 20px 12px}
 .tl-svg{position:absolute;top:0;left:0;pointer-events:none;z-index:6;overflow:visible}
@@ -1178,63 +1173,11 @@ let touchStart = null;
 let syncTimer = null;
 let isSyncing = false;
 let savedTimelineScrollLeft = 0;
-let pendingEditorSnapshot = null;
 
 let draftLoreImage = "";
 let draftLorePhotoSide = "right";
 let draftLoreMoodboard = [];
 let pendingSelection = { quote: "", start: null, end: null };
-
-function captureEditorSnapshot(){
-  const ta = document.getElementById("twText");
-  const chInput = document.getElementById("twChapter");
-  const marginCol = document.querySelector(".paper-margin-col");
-  if (!ta) return;
-
-  const b = activeBook();
-  const ch = activeChapter(b);
-  if (chInput) ch.title = chInput.value;
-  ch.text = ta.value;
-
-  pendingEditorSnapshot = {
-    scrollTop: ta.scrollTop,
-    selectionStart: ta.selectionStart ?? 0,
-    selectionEnd: ta.selectionEnd ?? 0,
-    marginScrollTop: marginCol ? marginCol.scrollTop : 0,
-    pageScrollY: window.scrollY
-  };
-}
-
-function restoreEditorSnapshot(){
-  if (!pendingEditorSnapshot) return;
-  const snap = pendingEditorSnapshot;
-  pendingEditorSnapshot = null;
-
-  const applySnap = () => {
-    const ta = document.getElementById("twText");
-    const marginCol = document.querySelector(".paper-margin-col");
-    if (ta) {
-      ta.focus({ preventScroll: true });
-      if (typeof snap.selectionStart === "number" && typeof snap.selectionEnd === "number") {
-        try { ta.setSelectionRange(snap.selectionStart, snap.selectionEnd); } catch(e){}
-      }
-      if (typeof snap.scrollTop === "number") {
-        ta.scrollTop = snap.scrollTop;
-      }
-    }
-    if (marginCol && typeof snap.marginScrollTop === "number") {
-      marginCol.scrollTop = snap.marginScrollTop;
-    }
-    if (typeof snap.pageScrollY === "number") {
-      window.scrollTo({ top: snap.pageScrollY, behavior: "instant" });
-    }
-  };
-
-  requestAnimationFrame(() => {
-    applySnap();
-    setTimeout(applySnap, 0);
-  });
-}
 
 function esc(s=""){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function toast(s){
@@ -1270,18 +1213,44 @@ function toggleDarkTheme(){
 }
 
 function toggleChromeCollapsed(){
-  captureEditorSnapshot();
+  const ta = document.getElementById("twText");
+  const taScroll = ta ? ta.scrollTop : null;
+  const selStart = ta ? ta.selectionStart : null;
+  const selEnd = ta ? ta.selectionEnd : null;
+
   state.chromeCollapsed = !state.chromeCollapsed;
   applyTheme();
+
+  const collapseBtn = document.getElementById("collapseBtn");
+  if (collapseBtn) {
+    collapseBtn.textContent = state.chromeCollapsed ? "▾ Развернуть панель" : "▴ Свернуть шапку";
+  }
+
+  if (ta && typeof taScroll === "number") {
+    ta.scrollTop = taScroll;
+    if (typeof selStart === "number" && typeof selEnd === "number") {
+      try { ta.setSelectionRange(selStart, selEnd); } catch(e){}
+    }
+  }
   save();
-  if (page === "writing") render();
 }
 
-function toggleMargins(){
-  captureEditorSnapshot();
+function toggleMargins(btnEl){
   state.showMargins = !state.showMargins;
+  const ws = document.getElementById("paperWorkspace");
+  const metaRight = document.getElementById("twMarginMeta");
+  if (ws) ws.classList.toggle("no-margins", !state.showMargins);
+  if (metaRight) {
+    metaRight.textContent = state.showMargins
+      ? "Поля открыты · выдели текст для пометки"
+      : "Поля скрыты · автосохранение";
+  }
+  const btn = btnEl || document.getElementById("toggleMarginsBtn");
+  if (btn) {
+    btn.classList.toggle("secondary", !state.showMargins);
+    btn.textContent = state.showMargins ? "◫ Поля листа: ВКЛ" : "▭ Поля листа: ВЫКЛ";
+  }
   save();
-  render();
 }
 
 function sanitizeFilename(name="book"){
@@ -1624,8 +1593,6 @@ function render(){
         : `<div class="empty"><b>Корзина пуста</b>Свайпни листочек влево при разборе, и он попадёт сюда.</div>`);
   }
   else renderSettings(root);
-
-  restoreEditorSnapshot();
 }
 
 function renderWritingStudio(root){
@@ -1637,15 +1604,15 @@ function renderWritingStudio(root){
   root.innerHTML = `
     <div class="studio-top-strip">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <button class="btn ghost sm" onmousedown="event.preventDefault()" onclick="toggleChromeCollapsed()">
+        <button type="button" class="btn ghost sm" id="collapseBtn" onmousedown="event.preventDefault()" onclick="toggleChromeCollapsed()">
           ${collapsed ? "▾ Развернуть панель" : "▴ Свернуть шапку"}
         </button>
         <strong style="font:18px Georgia,serif">${esc(b.title)}</strong>
         <span class="sub" style="margin:0">· ${totalBookWords(b)} сл. всего</span>
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap">
-        <button class="btn ghost sm" onclick="exportBook('${b.id}', 'md')">⬇ .MD</button>
-        <button class="btn ghost sm" onclick="exportBook('${b.id}', 'doc')">⬇ .DOC</button>
+        <button type="button" class="btn ghost sm" onclick="exportBook('${b.id}', 'md')">⬇ .MD</button>
+        <button type="button" class="btn ghost sm" onclick="exportBook('${b.id}', 'doc')">⬇ .DOC</button>
       </div>
     </div>
 
@@ -1831,7 +1798,6 @@ function deleteCurrentChapter(){
 }
 
 function openMarginNoteModal(noteId=null){
-  captureEditorSnapshot();
   const b = activeBook();
   const ch = activeChapter(b);
   ch.annotations = ch.annotations || [];
@@ -1911,7 +1877,6 @@ function saveMarginNote(noteId=""){
 }
 
 function deleteMarginNote(noteId){
-  captureEditorSnapshot();
   const b = activeBook();
   const ch = activeChapter(b);
   ch.annotations = (ch.annotations || []).filter(a => a.id !== noteId);
@@ -1977,17 +1942,17 @@ function renderTypewriter(container, b){
 
     <div class="typewriter-toolbar">
       <div class="tw-controls">
-        <button class="btn secondary sm" id="twVoiceBtn" onmousedown="event.preventDefault()" onclick="toggleVoiceDictation('twText','twVoiceStatus','twVoiceBtn',true)">🎤 Диктовать</button>
-        <button class="btn sm ${focusOn ? "" : "secondary"}" onmousedown="event.preventDefault()" onclick="toggleFocusHighlight()">
+        <button type="button" class="btn secondary sm" id="twVoiceBtn" onmousedown="event.preventDefault()" onclick="toggleVoiceDictation('twText','twVoiceStatus','twVoiceBtn',true)">🎤 Диктовать</button>
+        <button type="button" class="btn sm ${focusOn ? "" : "secondary"}" id="toggleFocusBtn" onmousedown="event.preventDefault()" onclick="toggleFocusHighlight(this)">
           ${focusOn ? "✦ Подсветка: ВКЛ" : "✧ Подсветка: ВЫКЛ"}
         </button>
-        <button class="btn sm ${soundOn ? "" : "secondary"}" onmousedown="event.preventDefault()" onclick="toggleTypeSound()">
+        <button type="button" class="btn sm ${soundOn ? "" : "secondary"}" id="toggleSoundBtn" onmousedown="event.preventDefault()" onclick="toggleTypeSound(this)">
           ${soundOn ? "⌨ Звук клавиш: ВКЛ" : "🔇 Звук клавиш: ВЫКЛ"}
         </button>
-        <button class="btn sm ${marginsOn ? "" : "secondary"}" onmousedown="event.preventDefault()" onclick="toggleMargins()">
+        <button type="button" class="btn sm ${marginsOn ? "" : "secondary"}" id="toggleMarginsBtn" onmousedown="event.preventDefault()" onclick="toggleMargins(this)">
           ${marginsOn ? "◫ Поля листа: ВКЛ" : "▭ Поля листа: ВЫКЛ"}
         </button>
-        <button class="btn ghost sm" id="addMarginNoteBtn" onmousedown="event.preventDefault()" onclick="openMarginNoteModal()">
+        <button type="button" class="btn ghost sm" id="addMarginNoteBtn" onmousedown="event.preventDefault()" onclick="openMarginNoteModal()">
           ✎ Пометка на поле${annotations.length ? ` (${annotations.length})` : ""}
         </button>
       </div>
@@ -2000,7 +1965,7 @@ function renderTypewriter(container, b){
         <div class="strike-pulse"></div>
         <div class="tw-footer-meta">
           <span id="twStats">${countWords(ch.text)} слов · ${(ch.text || "").length} знаков</span>
-          <span>${marginsOn ? "Поля открыты · выдели текст для пометки" : "Поля скрыты · автосохранение"}</span>
+          <span id="twMarginMeta">${marginsOn ? "Поля открыты · выдели текст для пометки" : "Поля скрыты · автосохранение"}</span>
         </div>
 
         <div class="paper-workspace ${marginsOn ? "" : "no-margins"}" id="paperWorkspace">
@@ -2243,17 +2208,26 @@ function renderTypewriter(container, b){
   if (stack) stack.scrollTop = 0;
 }
 
-function toggleFocusHighlight(){
-  captureEditorSnapshot();
+function toggleFocusHighlight(btnEl){
   state.focusHighlight = !state.focusHighlight;
+  const assembly = document.getElementById("machineAssembly");
+  if (assembly) assembly.classList.toggle("lit", !!state.focusHighlight);
+  const btn = btnEl || document.getElementById("toggleFocusBtn");
+  if (btn) {
+    btn.classList.toggle("secondary", !state.focusHighlight);
+    btn.textContent = state.focusHighlight ? "✦ Подсветка: ВКЛ" : "✧ Подсветка: ВЫКЛ";
+  }
   save();
-  render();
 }
-function toggleTypeSound(){
-  captureEditorSnapshot();
+
+function toggleTypeSound(btnEl){
   state.typewriterSound = !state.typewriterSound;
+  const btn = btnEl || document.getElementById("toggleSoundBtn");
+  if (btn) {
+    btn.classList.toggle("secondary", !state.typewriterSound);
+    btn.textContent = state.typewriterSound ? "⌨ Звук клавиш: ВКЛ" : "🔇 Звук клавиш: ВЫКЛ";
+  }
   save();
-  render();
 }
 
 function setTimelineEventWidth(id, width){
@@ -2323,10 +2297,6 @@ function renderTimelineGraph(container, b){
       </span>
     </div>
 
-    <div class="tl-top-scrollbar" id="tlTopScroll" aria-label="Горизонтальная прокрутка таймлайна сверху">
-      <div class="tl-top-scrollbar-inner" id="tlTopScrollInner" style="width:${boardMinWidthPx}px"></div>
-    </div>
-
     <div class="tl-canvas-wrap" id="tlCanvasWrap">
       <div class="tl-board" id="tlBoard" style="min-width:${boardMinWidthPx}px">
         <svg class="tl-svg" id="tlSvg"></svg>
@@ -2384,44 +2354,16 @@ function renderTimelineGraph(container, b){
     </div>
   `;
 
-  const topScroll = document.getElementById("tlTopScroll");
-  const topInner = document.getElementById("tlTopScrollInner");
   const wrap = document.getElementById("tlCanvasWrap");
-  const board = document.getElementById("tlBoard");
-
-  const syncScrollWidths = () => {
-    if (!topInner || !board) return;
-    topInner.style.width = board.scrollWidth + "px";
-  };
-
-  let syncingScroll = false;
-  if (wrap && topScroll) {
-    if (savedTimelineScrollLeft > 0) {
-      wrap.scrollLeft = savedTimelineScrollLeft;
-      topScroll.scrollLeft = savedTimelineScrollLeft;
-    }
+  if (wrap) {
+    if (savedTimelineScrollLeft > 0) wrap.scrollLeft = savedTimelineScrollLeft;
     wrap.addEventListener("scroll", () => {
       savedTimelineScrollLeft = wrap.scrollLeft;
-      if (syncingScroll) return;
-      syncingScroll = true;
-      topScroll.scrollLeft = wrap.scrollLeft;
-      syncingScroll = false;
-    }, { passive: true });
-
-    topScroll.addEventListener("scroll", () => {
-      savedTimelineScrollLeft = topScroll.scrollLeft;
-      if (syncingScroll) return;
-      syncingScroll = true;
-      wrap.scrollLeft = topScroll.scrollLeft;
-      syncingScroll = false;
     }, { passive: true });
   }
 
   attachTimelineDragHandlers(b);
-  requestAnimationFrame(() => {
-    syncScrollWidths();
-    drawTimelineLinks(b);
-  });
+  requestAnimationFrame(() => drawTimelineLinks(b));
 }
 
 function attachTimelineDragHandlers(b){
