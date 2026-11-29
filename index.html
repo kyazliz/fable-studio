@@ -502,7 +502,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
 </head>
 <body>
 <div class="floating-expand-bar" id="floatingExpandBar">
-  <button class="btn secondary sm" onclick="toggleChromeCollapsed()">▾ Развернуть панель</button>
+  <button type="button" class="btn secondary sm" onmousedown="event.preventDefault()" onclick="toggleChromeCollapsed()">▾ Развернуть панель</button>
 </div>
 
 <header class="top">
@@ -673,7 +673,6 @@ function appendRecognizedText(targetId, spoken, isManuscript=false){
   ta.setSelectionRange(newPos, newPos);
   ta.dispatchEvent(new Event("input", { bubbles: true }));
   if (isManuscript) {
-    ta.scrollTop = ta.scrollHeight;
     playKeySound();
     const assembly = document.getElementById("machineAssembly");
     if (assembly) {
@@ -1468,7 +1467,10 @@ async function syncNow(manual=false){
     });
     if (!patchRes.ok) throw new Error("Write failed: " + patchRes.status);
 
-    render();
+    // Не перестраиваем DOM в режиме письма при фоновой синхронизации, чтобы не сбрасывать скролл и курсор
+    if (page !== "writing" || manual) {
+      render();
+    }
     updateSyncUI("ok", "Синхронизировано");
     if (manual) toast("Синхронизация завершена");
   } catch(err){
@@ -1703,7 +1705,7 @@ function selectBook(id){
   state.activeBookId = id;
   linkingFromId = null;
   save();
-  if (page !== "writing") render();
+  render();
 }
 
 function renderBookWorkspace(container, b){
