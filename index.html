@@ -1136,12 +1136,12 @@ function defaultBook(){
   };
 }
 
-function normalizeChapters(b){
+function normalizeChapters(b, deleted={}){
   const seenIds = new Set();
   let chapters = Array.isArray(b.chapters) && b.chapters.length
-    ? b.chapters.map((ch, idx) => {
+    ? b.chapters.filter(ch => ch && !deleted[ch.id]).map((ch, idx) => {
         let chId = ch && ch.id ? String(ch.id) : ("ch-" + idx + "-" + uid());
-        while (seenIds.has(chId)) {
+        while (seenIds.has(chId) || deleted[chId]) {
           chId = "ch-" + idx + "-" + uid();
         }
         seenIds.add(chId);
@@ -1154,6 +1154,10 @@ function normalizeChapters(b){
         };
       })
     : [createChapter("Глава 1", "")];
+
+  if (!chapters.length) {
+    chapters = [createChapter("Глава 1", "")];
+  }
 
   const activeChapterId = chapters.some(c => c.id === b.activeChapterId) ? b.activeChapterId : chapters[0].id;
   return {
@@ -1200,8 +1204,9 @@ function load(){
 }
 
 function normalizeState(s){
+  const deleted = s.deletedIds && typeof s.deletedIds === "object" ? s.deletedIds : {};
   const books = Array.isArray(s.books) && s.books.length ? s.books.map(b => {
-    const chData = normalizeChapters(b);
+    const chData = normalizeChapters(b, deleted);
     return {
       id: b.id || uid(),
       title: b.title || "Без названия",
@@ -1234,7 +1239,7 @@ function normalizeState(s){
     books,
     activeBookId,
     notes: Array.isArray(s.notes) ? s.notes : [],
-    deletedIds: s.deletedIds && typeof s.deletedIds === "object" ? s.deletedIds : {},
+    deletedIds: deleted,
     tags: Array.isArray(s.tags) && s.tags.length ? s.tags : DEFAULT_TAGS,
     accent: s.accent || "#8b5360",
     typewriterSound: s.typewriterSound !== undefined ? !!s.typewriterSound : true,
@@ -1274,14 +1279,15 @@ function toast(s){
 }
 function activeBook(){ return state.books.find(b => b.id === state.activeBookId) || state.books[0]; }
 function activeChapter(b){
+  const deleted = state.deletedIds || {};
   if (!Array.isArray(b.chapters) || !b.chapters.length) {
-    const chData = normalizeChapters(b);
+    const chData = normalizeChapters(b, deleted);
     b.chapters = chData.chapters;
     b.activeChapterId = chData.activeChapterId;
   }
-  let ch = b.chapters.find(c => c.id === b.activeChapterId);
+  let ch = b.chapters.find(c => c.id === b.activeChapterId && !deleted[c.id]);
   if (!ch) {
-    ch = b.chapters[0];
+    ch = b.chapters.find(c => !deleted[c.id]) || b.chapters[0];
     b.activeChapterId = ch.id;
   }
   return ch;
@@ -1298,6 +1304,7 @@ function captureLiveEditorIntoState(explicitChapterId=null){
 
   const domChapterId = editor?.dataset.chapterId || chapterInput?.dataset.chapterId;
   const targetId = explicitChapterId || domChapterId || b.activeChapterId;
+  if (state.deletedIds && state.deletedIds[targetId]) return;
   const ch = b.chapters.find(c => c.id === targetId);
   if (!ch) return;
 
@@ -1397,7 +1404,7 @@ function textToParagraphsHtml(text=""){
 }
 
 function buildWordDocHtml(b){
-  const chData = normalizeChapters(b);
+  const chData = normalizeChapters(b, state.deletedIds || {});
   const title = (b.title || "Без названия").trim();
   const author = (b.author || "").trim();
   const synopsis = (b.synopsis || "").trim();
@@ -1438,7 +1445,7 @@ function buildWordDocHtml(b){
 }
 
 function formatBookMarkdown(b){
-  const chData = normalizeChapters(b);
+  const chData = normalizeChapters(b, state.deletedIds || {});
   const title = (b.title || "Без названия").trim();
   const author = (b.author || "").trim();
   const synopsis = (b.synopsis || "").trim();
@@ -1509,15 +1516,15 @@ function updateSyncUI(status, text){
   label.textContent = text || "Синхронизировано";
 }
 
-function mergeChaptersLists(localBook, remoteBook){
-  const locChData = normalizeChapters(localBook);
-  const remChData = normalizeChapters(remoteBook);
-  const locMap = new Map(locChData.chapters.map(c => [c.id, c]));
-  const remMap = new Map(remChData.chapters.map(c => [c.id, c]));
+function mergeChaptersLists(localBook, remoteBook, deleted={}){
+  const locChData = normalizeChapters(localBook, deleted);
+  const remChData = normalizeChapters(remoteBook, deleted);
+  const locMap = new Map(locChData.chapters.filter(c => !deleted[c.id]).map(c => [c.id, c]));
+  const remMap = new Map(remChData.chapters.filter(c => !deleted[c.id]).map(c => [c.id, c]));
   const allIds = [];
 
-  for (const c of locChData.chapters) if (!allIds.includes(c.id)) allIds.push(c.id);
-  for (const c of remChData.chapters) if (!allIds.includes(c.id)) allIds.push(c.id);
+  for (const c of locChData.chapters) if (c?.id && !deleted[c.id] && !allIds.includes(c.id)) allIds.push(c.id);
+  for (const c of remChData.chapters) if (c?.id && !deleted[c.id] && !allIds.includes(c.id)) allIds.push(c.id);
 
   const mergedChapters = allIds.map((id, idx) => {
     const lCh = locMap.get(id);
@@ -1550,6 +1557,10 @@ function mergeChaptersLists(localBook, remoteBook){
     };
   });
 
+  if (!mergedChapters.length) {
+    mergedChapters.push(createChapter("Глава 1", ""));
+  }
+
   const locTotalWords = totalBookWords(localBook);
   const remTotalWords = totalBookWords(remoteBook);
   const preferLocalActive = locTotalWords >= remTotalWords || (localBook.updated || 0) >= (remoteBook.updated || 0);
@@ -1580,7 +1591,7 @@ function mergeByUpdated(arrA=[], arrB=[], deleted={}){
 }
 
 function mergeStates(local, remote){
-  if (!remote || typeof remote !== "object") return local;
+  if (!remote || typeof remote !== "object") return normalizeState({ ...local });
   const deleted = {...(remote.deletedIds || {}), ...(local.deletedIds || {})};
   const notes = mergeByUpdated(remote.notes || [], local.notes || [], deleted);
 
@@ -1595,10 +1606,10 @@ function mergeStates(local, remote){
   const books = allBookIds.map(id => {
     const lb = locMap.get(id);
     const rb = remMap.get(id);
-    if (!lb) return normalizeState({ books: [rb] }).books[0];
-    if (!rb) return normalizeState({ books: [lb] }).books[0];
+    if (!lb) return normalizeState({ books: [rb], deletedIds: deleted }).books[0];
+    if (!rb) return normalizeState({ books: [lb], deletedIds: deleted }).books[0];
 
-    const mergedCh = mergeChaptersLists(lb, rb);
+    const mergedCh = mergeChaptersLists(lb, rb, deleted);
     const lWords = totalBookWords(lb);
     const rWords = totalBookWords(rb);
     const useLocalMeta = (lb.updated || 0) >= (rb.updated || 0) || lWords > rWords;
@@ -2037,6 +2048,8 @@ function deleteCurrentChapter(){
   captureLiveEditorIntoState(cur?.id);
   if (b.chapters.length <= 1) return toast("В книге должна остаться хотя бы одна глава");
   if (!confirm(`Удалить главу «${cur.title || "Без названия"}»?`)) return;
+  state.deletedIds = state.deletedIds || {};
+  state.deletedIds[cur.id] = Date.now();
   b.chapters = b.chapters.filter(c => c.id !== cur.id);
   const next = b.chapters[0];
   b.activeChapterId = next.id;
