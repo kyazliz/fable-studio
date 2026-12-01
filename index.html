@@ -1127,8 +1127,6 @@ function defaultBook(){
     coverImage: "",
     chapters: [firstCh],
     activeChapterId: firstCh.id,
-    chapterTitle: firstCh.title,
-    manuscript: firstCh.text,
     characters: [],
     locations: [],
     world: [],
@@ -1155,15 +1153,12 @@ function normalizeChapters(b){
           updated: (ch && ch.updated) || b.updated || 0
         };
       })
-    : [createChapter(b.chapterTitle || "Глава 1", b.manuscript || "")];
+    : [createChapter("Глава 1", "")];
 
-  let activeChapterId = chapters.some(c => c.id === b.activeChapterId) ? b.activeChapterId : chapters[0].id;
-  const cur = chapters.find(c => c.id === activeChapterId) || chapters[0];
+  const activeChapterId = chapters.some(c => c.id === b.activeChapterId) ? b.activeChapterId : chapters[0].id;
   return {
     chapters,
-    activeChapterId: cur.id,
-    chapterTitle: cur.title,
-    manuscript: cur.text
+    activeChapterId
   };
 }
 
@@ -1552,13 +1547,10 @@ function mergeChaptersLists(localBook, remoteBook){
   const activeChapterId = preferLocalActive
     ? (mergedChapters.some(c => c.id === locChData.activeChapterId) ? locChData.activeChapterId : mergedChapters[0]?.id)
     : (mergedChapters.some(c => c.id === remChData.activeChapterId) ? remChData.activeChapterId : mergedChapters[0]?.id);
-  const cur = mergedChapters.find(c => c.id === activeChapterId) || mergedChapters[0];
 
   return {
     chapters: mergedChapters,
-    activeChapterId: cur?.id || "",
-    chapterTitle: cur?.title || "Глава 1",
-    manuscript: cur?.text || ""
+    activeChapterId: activeChapterId || ""
   };
 }
 
@@ -2565,10 +2557,11 @@ function renderTypewriter(container, b){
   let saveDebounce = null;
   function persistManuscript(){
     const targetCh = getTargetChapter();
+    if (!targetCh || targetCh.id !== targetChapterId) return;
     const scrollBeforeSave = editor.scrollTop || lastKnownScrollTop;
     const now = Date.now();
     targetCh.title = chapterInput.value;
-    targetCh.text = editor.innerHTML;
+    targetCh.text = String(editor.innerHTML);
     targetCh.updated = now;
     b.updated = now;
     state.updated = now;
@@ -2594,6 +2587,7 @@ function renderTypewriter(container, b){
 
   chapterInput.addEventListener("input", () => {
     const targetCh = getTargetChapter();
+    if (!targetCh || targetCh.id !== targetChapterId) return;
     const now = Date.now();
     targetCh.title = chapterInput.value;
     targetCh.updated = now;
