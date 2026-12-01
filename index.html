@@ -1107,7 +1107,13 @@ function defaultTracks(){
 }
 
 function createChapter(title="Глава 1", text=""){
-  return { id: "ch-" + uid(), title, text, annotations: [], updated: Date.now() };
+  return {
+    id: "ch-" + uid(),
+    title: String(title),
+    text: String(text),
+    annotations: [],
+    updated: Date.now()
+  };
 }
 
 function defaultBook(){
@@ -1133,14 +1139,22 @@ function defaultBook(){
 }
 
 function normalizeChapters(b){
+  const seenIds = new Set();
   let chapters = Array.isArray(b.chapters) && b.chapters.length
-    ? b.chapters.map((ch, idx) => ({
-        id: ch.id || ("ch-" + idx + "-" + uid()),
-        title: ch.title ?? ("Глава " + (idx + 1)),
-        text: ch.text ?? "",
-        annotations: Array.isArray(ch.annotations) ? ch.annotations : [],
-        updated: ch.updated || b.updated || 0
-      }))
+    ? b.chapters.map((ch, idx) => {
+        let chId = ch && ch.id ? String(ch.id) : ("ch-" + idx + "-" + uid());
+        while (seenIds.has(chId)) {
+          chId = "ch-" + idx + "-" + uid();
+        }
+        seenIds.add(chId);
+        return {
+          id: chId,
+          title: ch && ch.title !== undefined ? String(ch.title) : ("Глава " + (idx + 1)),
+          text: ch && ch.text !== undefined ? String(ch.text) : "",
+          annotations: Array.isArray(ch && ch.annotations) ? ch.annotations.map(a => ({ ...a })) : [],
+          updated: (ch && ch.updated) || b.updated || 0
+        };
+      })
     : [createChapter(b.chapterTitle || "Глава 1", b.manuscript || "")];
 
   let activeChapterId = chapters.some(c => c.id === b.activeChapterId) ? b.activeChapterId : chapters[0].id;
@@ -1265,9 +1279,17 @@ function toast(s){
 }
 function activeBook(){ return state.books.find(b => b.id === state.activeBookId) || state.books[0]; }
 function activeChapter(b){
-  const chData = normalizeChapters(b);
-  Object.assign(b, chData);
-  return b.chapters.find(c => c.id === b.activeChapterId) || b.chapters[0];
+  if (!Array.isArray(b.chapters) || !b.chapters.length) {
+    const chData = normalizeChapters(b);
+    b.chapters = chData.chapters;
+    b.activeChapterId = chData.activeChapterId;
+  }
+  let ch = b.chapters.find(c => c.id === b.activeChapterId);
+  if (!ch) {
+    ch = b.chapters[0];
+    b.activeChapterId = ch.id;
+  }
+  return ch;
 }
 
 function captureLiveEditorIntoState(){
@@ -1277,25 +1299,23 @@ function captureLiveEditorIntoState(){
   const ch = activeChapter(b);
   const editor = document.getElementById("twText");
   const chapterInput = document.getElementById("twChapter");
+  let changed = false;
   if (editor) {
     const html = editor.innerHTML;
     if (html !== ch.text) {
       ch.text = html;
       ch.updated = Date.now();
-      b.updated = Date.now();
-      state.updated = Date.now();
-      if (b.chapters[0]?.id === ch.id) {
-        b.chapterTitle = ch.title;
-        b.manuscript = ch.text;
-      }
+      changed = true;
     }
   }
   if (chapterInput && chapterInput.value !== ch.title) {
     ch.title = chapterInput.value;
     ch.updated = Date.now();
+    changed = true;
+  }
+  if (changed) {
     b.updated = Date.now();
     state.updated = Date.now();
-    if (b.chapters[0]?.id === ch.id) b.chapterTitle = ch.title;
   }
 }
 
@@ -1498,15 +1518,14 @@ function mergeChaptersLists(localBook, remoteBook){
   const mergedChapters = allIds.map((id, idx) => {
     const lCh = locMap.get(id);
     const rCh = remMap.get(id);
-    if (!lCh) return rCh;
-    if (!rCh) return lCh;
+    if (!lCh) return { ...rCh };
+    if (!rCh) return { ...lCh };
 
     const lWords = countWords(lCh.text || "");
     const rWords = countWords(rCh.text || "");
     const lUpd = lCh.updated || localBook.updated || 0;
     const rUpd = rCh.updated || remoteBook.updated || 0;
 
-    // Если в локальной главе больше текста и она новее или почти совпадает по времени — сохраняем локальный текст
     let pickLocalText = lUpd >= rUpd;
     if (lWords > rWords && (lUpd + 300000 >= rUpd)) {
       pickLocalText = true;
@@ -1517,11 +1536,12 @@ function mergeChaptersLists(localBook, remoteBook){
     return {
       ...other,
       ...chosen,
+      id,
       title: (pickLocalText ? lCh.title : rCh.title) ?? (`Глава ${idx + 1}`),
       text: pickLocalText ? (lCh.text ?? "") : (rCh.text ?? ""),
       annotations: (lCh.annotations && lCh.annotations.length >= (rCh.annotations?.length || 0))
-        ? lCh.annotations
-        : (rCh.annotations || []),
+        ? lCh.annotations.map(a => ({ ...a }))
+        : (rCh.annotations || []).map(a => ({ ...a })),
       updated: Math.max(lUpd, rUpd)
     };
   });
@@ -1574,8 +1594,8 @@ function mergeStates(local, remote){
   const books = allBookIds.map(id => {
     const lb = locMap.get(id);
     const rb = remMap.get(id);
-    if (!lb) return rb;
-    if (!rb) return lb;
+    if (!lb) return normalizeState({ books: [rb] }).books[0];
+    if (!rb) return normalizeState({ books: [lb] }).books[0];
 
     const mergedCh = mergeChaptersLists(lb, rb);
     const lWords = totalBookWords(lb);
@@ -1586,6 +1606,7 @@ function mergeStates(local, remote){
     return {
       ...rb,
       ...lb,
+      id,
       title: metaBase.title ?? lb.title ?? rb.title ?? "Без названия",
       author: metaBase.author ?? lb.author ?? rb.author ?? "",
       synopsis: metaBase.synopsis ?? lb.synopsis ?? rb.synopsis ?? "",
@@ -1661,7 +1682,6 @@ async function syncNow(manual=false){
       try { remote = JSON.parse(fileObj.content); } catch(e){ remote = {}; }
     }
 
-    // Повторно подхватываем свежий текст из редактора, пока шёл сетевой запрос
     captureLiveEditorIntoState();
     const merged = mergeStates(state, remote);
     state = merged;
@@ -1989,8 +2009,6 @@ function addChapter(){
   const newCh = createChapter(`Глава ${nextNum}`, "");
   b.chapters.push(newCh);
   b.activeChapterId = newCh.id;
-  b.chapterTitle = newCh.title;
-  b.manuscript = newCh.text;
   b.updated = Date.now();
   save();
   render();
@@ -2003,8 +2021,6 @@ function selectChapter(chapterId){
   const ch = (b.chapters || []).find(c => c.id === chapterId);
   if (!ch) return;
   b.activeChapterId = ch.id;
-  b.chapterTitle = ch.title;
-  b.manuscript = ch.text;
   b.updated = Date.now();
   save();
   render();
@@ -2020,8 +2036,6 @@ function deleteCurrentChapter(){
   b.chapters = b.chapters.filter(c => c.id !== cur.id);
   const next = b.chapters[0];
   b.activeChapterId = next.id;
-  b.chapterTitle = next.title;
-  b.manuscript = next.text;
   b.updated = Date.now();
   save();
   render();
@@ -2426,6 +2440,11 @@ function renderTypewriter(container, b){
   const stack = document.getElementById("twUpwardStack");
   const statsEl = document.getElementById("twStats");
   const keyBadge = document.getElementById("lastKeyBadge");
+  const targetChapterId = ch.id;
+
+  function getTargetChapter(){
+    return (b.chapters || []).find(c => c.id === targetChapterId) || ch;
+  }
 
   let lastKnownScrollTop = 0;
 
@@ -2538,21 +2557,19 @@ function renderTypewriter(container, b){
     const plain = editorHtmlToPlainText(html);
     const words = countWords(plain);
     statsEl.textContent = `${words} слов · ${plain.length} знаков`;
-    const activePill = container.querySelector(".chapter-pill.active .chapter-words");
-    if (activePill) activePill.textContent = `${words} сл.`;
+    const chIdx = (b.chapters || []).findIndex(c => c.id === targetChapterId);
+    const pill = chIdx >= 0 ? container.querySelectorAll(".chapter-pill")[chIdx]?.querySelector(".chapter-words") : null;
+    if (pill) pill.textContent = `${words} сл.`;
   }
 
   let saveDebounce = null;
   function persistManuscript(){
+    const targetCh = getTargetChapter();
     const scrollBeforeSave = editor.scrollTop || lastKnownScrollTop;
     const now = Date.now();
-    ch.title = chapterInput.value;
-    ch.text = editor.innerHTML;
-    ch.updated = now;
-    if (b.chapters[0]?.id === ch.id) {
-      b.chapterTitle = ch.title;
-      b.manuscript = ch.text;
-    }
+    targetCh.title = chapterInput.value;
+    targetCh.text = editor.innerHTML;
+    targetCh.updated = now;
     b.updated = now;
     state.updated = now;
     updateStats();
@@ -2576,16 +2593,16 @@ function renderTypewriter(container, b){
   });
 
   chapterInput.addEventListener("input", () => {
+    const targetCh = getTargetChapter();
     const now = Date.now();
-    ch.title = chapterInput.value;
-    ch.updated = now;
-    if (b.chapters[0]?.id === ch.id) b.chapterTitle = ch.title;
+    targetCh.title = chapterInput.value;
+    targetCh.updated = now;
     b.updated = now;
     state.updated = now;
     try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch (e) {}
-    const idx = b.chapters.findIndex(c => c.id === ch.id);
-    const activeLabel = container.querySelector(".chapter-pill.active span:first-child");
-    if (activeLabel && idx >= 0) activeLabel.textContent = `${idx + 1}. ${ch.title || "Без названия"}`;
+    const idx = (b.chapters || []).findIndex(c => c.id === targetChapterId);
+    const pill = idx >= 0 ? container.querySelectorAll(".chapter-pill")[idx]?.querySelector("span:first-child") : null;
+    if (pill) pill.textContent = `${idx + 1}. ${targetCh.title || "Без названия"}`;
     clearTimeout(saveDebounce);
     saveDebounce = setTimeout(() => scheduleSync(), 250);
   });
