@@ -1287,15 +1287,22 @@ function activeChapter(b){
   return ch;
 }
 
-function captureLiveEditorIntoState(){
+function captureLiveEditorIntoState(explicitChapterId=null){
   if (page !== "writing") return;
   const b = activeBook();
-  if (!b) return;
-  const ch = activeChapter(b);
+  if (!b || !Array.isArray(b.chapters)) return;
+
   const editor = document.getElementById("twText");
   const chapterInput = document.getElementById("twChapter");
+  if (!editor && !chapterInput) return;
+
+  const domChapterId = editor?.dataset.chapterId || chapterInput?.dataset.chapterId;
+  const targetId = explicitChapterId || domChapterId || b.activeChapterId;
+  const ch = b.chapters.find(c => c.id === targetId);
+  if (!ch) return;
+
   let changed = false;
-  if (editor) {
+  if (editor && editor.dataset.chapterId === ch.id) {
     const html = editor.innerHTML;
     if (html !== ch.text) {
       ch.text = html;
@@ -1303,10 +1310,12 @@ function captureLiveEditorIntoState(){
       changed = true;
     }
   }
-  if (chapterInput && chapterInput.value !== ch.title) {
-    ch.title = chapterInput.value;
-    ch.updated = Date.now();
-    changed = true;
+  if (chapterInput && chapterInput.dataset.chapterId === ch.id) {
+    if (chapterInput.value !== ch.title) {
+      ch.title = chapterInput.value;
+      ch.updated = Date.now();
+      changed = true;
+    }
   }
   if (changed) {
     b.updated = Date.now();
@@ -1788,8 +1797,7 @@ function heading(kicker, title, sub, button=""){
 }
 
 function render(){
-  captureLiveEditorIntoState();
-  save(true);
+  try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch (e) {}
   stopVoiceDictation(true);
   applyTheme();
   document.documentElement.style.setProperty("--accent", state.accent || "#8b5360");
@@ -1939,7 +1947,9 @@ function renderBooks(root){
 }
 
 function selectBook(id){
-  captureLiveEditorIntoState();
+  const prevBook = activeBook();
+  const prevChapter = prevBook ? activeChapter(prevBook) : null;
+  captureLiveEditorIntoState(prevChapter?.id);
   state.activeBookId = id;
   linkingFromId = null;
   save();
@@ -1994,9 +2004,9 @@ function renderBookWorkspace(container, b){
 }
 
 function addChapter(){
-  captureLiveEditorIntoState();
   const b = activeBook();
-  activeChapter(b);
+  const prevChapter = activeChapter(b);
+  captureLiveEditorIntoState(prevChapter?.id);
   const nextNum = b.chapters.length + 1;
   const newCh = createChapter(`Глава ${nextNum}`, "");
   b.chapters.push(newCh);
@@ -2008,8 +2018,11 @@ function addChapter(){
 }
 
 function selectChapter(chapterId){
-  captureLiveEditorIntoState();
   const b = activeBook();
+  const prevChapter = activeChapter(b);
+  captureLiveEditorIntoState(prevChapter?.id);
+  try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch (e) {}
+
   const ch = (b.chapters || []).find(c => c.id === chapterId);
   if (!ch) return;
   b.activeChapterId = ch.id;
@@ -2019,11 +2032,10 @@ function selectChapter(chapterId){
 }
 
 function deleteCurrentChapter(){
-  captureLiveEditorIntoState();
   const b = activeBook();
-  activeChapter(b);
-  if (b.chapters.length <= 1) return toast("В книге должна остаться хотя бы одна глава");
   const cur = activeChapter(b);
+  captureLiveEditorIntoState(cur?.id);
+  if (b.chapters.length <= 1) return toast("В книге должна остаться хотя бы одна глава");
   if (!confirm(`Удалить главу «${cur.title || "Без названия"}»?`)) return;
   b.chapters = b.chapters.filter(c => c.id !== cur.id);
   const next = b.chapters[0];
@@ -2044,9 +2056,9 @@ function getSelectedTextInEditor(editor){
 }
 
 function openMarginNoteModal(noteId=null){
-  captureLiveEditorIntoState();
   const b = activeBook();
   const ch = activeChapter(b);
+  captureLiveEditorIntoState(ch?.id);
   ch.annotations = ch.annotations || [];
   const existing = noteId ? ch.annotations.find(a => a.id === noteId) : null;
 
@@ -2113,9 +2125,9 @@ function saveMarginNote(noteId=""){
 }
 
 function deleteMarginNote(noteId){
-  captureLiveEditorIntoState();
   const b = activeBook();
   const ch = activeChapter(b);
+  captureLiveEditorIntoState(ch?.id);
   ch.annotations = (ch.annotations || []).filter(a => a.id !== noteId);
   ch.updated = Date.now();
   b.updated = Date.now();
@@ -2361,8 +2373,8 @@ function renderTypewriter(container, b){
 
         <div class="paper-workspace ${marginsOn ? "" : "no-margins"}" id="paperWorkspace">
           <div class="tw-upward-stack" id="twUpwardStack">
-            <input class="tw-chapter-title" id="twChapter" value="${esc(ch.title ?? "Глава 1")}" placeholder="Название главы или сцены…">
-            <div class="tw-editor" id="twText" contenteditable="true" spellcheck="true" data-placeholder="Печатай или вставь текст здесь…">${initialHtml}</div>
+            <input class="tw-chapter-title" id="twChapter" data-chapter-id="${esc(ch.id)}" value="${esc(ch.title ?? "Глава 1")}" placeholder="Название главы или сцены…">
+            <div class="tw-editor" id="twText" data-chapter-id="${esc(ch.id)}" contenteditable="true" spellcheck="true" data-placeholder="Печатай или вставь текст здесь…">${initialHtml}</div>
           </div>
 
           <aside class="paper-margin-col" aria-label="Поле листа для пометок">
@@ -2558,6 +2570,7 @@ function renderTypewriter(container, b){
   function persistManuscript(){
     const targetCh = getTargetChapter();
     if (!targetCh || targetCh.id !== targetChapterId) return;
+    if (editor.dataset.chapterId !== targetChapterId) return;
     const scrollBeforeSave = editor.scrollTop || lastKnownScrollTop;
     const now = Date.now();
     targetCh.title = chapterInput.value;
@@ -2588,6 +2601,7 @@ function renderTypewriter(container, b){
   chapterInput.addEventListener("input", () => {
     const targetCh = getTargetChapter();
     if (!targetCh || targetCh.id !== targetChapterId) return;
+    if (chapterInput.dataset.chapterId !== targetChapterId) return;
     const now = Date.now();
     targetCh.title = chapterInput.value;
     targetCh.updated = now;
@@ -3394,7 +3408,9 @@ function attachOptions(chosenType="", chosenId=""){
 }
 
 function editNote(id=null, presetType="", presetId=""){
-  captureLiveEditorIntoState();
+  const curBook = activeBook();
+  const curCh = curBook ? activeChapter(curBook) : null;
+  captureLiveEditorIntoState(curCh?.id);
   const n = id
     ? state.notes.find(x => x.id === id)
     : { title:"", body:"", tag:state.tags[0]?.name||"", tags:[], stars:0, color:SHEET_COLORS[0], image:"", audio:"", audioName:"", attachType:presetType, attachId:presetId };
@@ -3699,7 +3715,9 @@ document.getElementById("modal").addEventListener("click", e => { if (e.target.i
 document.getElementById("nav").addEventListener("click", e => {
   const b = e.target.closest("button[data-page]");
   if (!b) return;
-  captureLiveEditorIntoState();
+  const curBook = activeBook();
+  const curCh = curBook ? activeChapter(curBook) : null;
+  captureLiveEditorIntoState(curCh?.id);
   save(true);
   page = b.dataset.page;
   linkingFromId = null;
@@ -3711,7 +3729,9 @@ window.addEventListener("resize", () => {
 });
 
 function exportData(){
-  captureLiveEditorIntoState();
+  const curBook = activeBook();
+  const curCh = curBook ? activeChapter(curBook) : null;
+  captureLiveEditorIntoState(curCh?.id);
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -3734,16 +3754,22 @@ function importData(file){
 }
 
 document.addEventListener("visibilitychange", () => {
-  captureLiveEditorIntoState();
+  const curBook = activeBook();
+  const curCh = curBook ? activeChapter(curBook) : null;
+  captureLiveEditorIntoState(curCh?.id);
   try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch (e) {}
   if (!document.hidden) syncNow(false);
 });
 window.addEventListener("pagehide", () => {
-  captureLiveEditorIntoState();
+  const curBook = activeBook();
+  const curCh = curBook ? activeChapter(curBook) : null;
+  captureLiveEditorIntoState(curCh?.id);
   try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch (e) {}
 });
 window.addEventListener("beforeunload", () => {
-  captureLiveEditorIntoState();
+  const curBook = activeBook();
+  const curCh = curBook ? activeChapter(curBook) : null;
+  captureLiveEditorIntoState(curCh?.id);
   try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch (e) {}
 });
 
