@@ -528,7 +528,66 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
   .tl-track-label{padding:8px 6px}
   .tl-node{padding:8px;max-width:440px}
 }
+
+/* === HANDWRITING A4 MODE === */
+.hw-toolbar{
+  display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  background:var(--paper);border:1px solid var(--line);border-radius:14px;
+  padding:10px 14px;margin-bottom:16px;box-shadow:var(--shadow)
+}
+.hw-toolbar .hw-sep{width:1px;height:24px;background:var(--line);margin:0 2px}
+.hw-inline{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:0}
+.hw-inline input[type="range"]{width:84px;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--accent)}
+.hw-inline select{width:auto;padding:6px 10px;font-size:12px}
+.hw-tool-toggle.active{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface-soft));color:var(--ink)}
+
+.hw-workspace{
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,0.85fr);gap:18px;align-items:start
+}
+@media(max-width:1020px){.hw-workspace{grid-template-columns:1fr}}
+
+.hw-sheet-panel{display:flex;flex-direction:column;gap:10px}
+.hw-a4-frame{
+  position:relative;width:100%;max-width:794px;aspect-ratio:210/297;margin:0 auto;
+  background:var(--sheet-bg);border:1px solid var(--sheet-border);border-radius:6px;
+  box-shadow:0 12px 32px rgba(0,0,0,.09);overflow:hidden
+}
+.hw-a4-lines{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(to right,transparent 62px,rgba(139,83,96,0.22) 62px,rgba(139,83,96,0.22) 64px,transparent 64px),
+    repeating-linear-gradient(to bottom,transparent 0,transparent 35px,rgba(139,83,96,0.11) 35px,rgba(139,83,96,0.11) 36px);
+  background-position:0 0,0 56px
+}
+body.dark .hw-a4-lines{
+  background-image:
+    linear-gradient(to right,transparent 62px,rgba(214,158,112,0.22) 62px,rgba(214,158,112,0.22) 64px,transparent 64px),
+    repeating-linear-gradient(to bottom,transparent 0,transparent 35px,rgba(239,233,222,0.08) 35px,rgba(239,233,222,0.08) 36px)
+}
+.hw-a4-lines.hidden{display:none}
+canvas#hwCanvas{
+  position:relative;z-index:2;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair
+}
+.hw-page-bar{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+
+.hw-result-panel{
+  background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;
+  display:flex;flex-direction:column;gap:12px;position:sticky;top:74px;box-shadow:var(--shadow)
+}
+body.chrome-collapsed .hw-result-panel{top:16px}
+.hw-result-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hw-result-head h2{margin:0;font:20px Georgia,serif}
+.hw-status-bar{
+  font-size:12px;color:var(--muted);background:var(--surface-soft);
+  border:1px solid var(--line);border-radius:9px;padding:8px 10px
+}
+textarea#hwOutputText{
+  width:100%;min-height:420px;resize:vertical;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface);color:var(--ink);padding:14px 16px;font:16px/1.65 Georgia,serif
+}
+.hw-result-actions{display:flex;gap:8px;flex-wrap:wrap}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
 <div class="floating-expand-bar" id="floatingExpandBar">
@@ -552,6 +611,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
   <nav class="nav" id="nav">
     <button data-page="books" class="active">📚 Книги</button>
     <button data-page="writing">✍ Письмо</button>
+    <button data-page="handwriting">🖋 Рукопись А4</button>
     <button data-page="inbox">📄 Листочки</button>
     <button data-page="sort">↔ Разобрать</button>
     <button data-page="library">🗂 Архив идей</button>
@@ -1817,6 +1877,7 @@ function render(){
 
   if (page === "books") renderBooks(root);
   else if (page === "writing") renderWritingStudio(root);
+  else if (page === "handwriting") renderHandwritingPage(root);
   else if (page === "inbox") {
     const items = state.notes.filter(n => n.status === "inbox");
     root.innerHTML = heading("СВЕЖИЕ ИДЕИ", "Листочки", `${items.length} листочков в стопке. Записывай голосом или на лету, а потом прикрепи к книге или разбери.`) +
@@ -3789,6 +3850,443 @@ window.addEventListener("beforeunload", () => {
 render();
 updateSyncUI();
 syncNow(false);
+
+/* === HANDWRITING A4 -> TEXT MODULE === */
+const HW_STORAGE_KEY = "fable-handwriting-a4-v1";
+let hwState = {
+  ruled: true,
+  pageIndex: 0,
+  pages: [{ strokes: [], undone: [], text: "" }]
+};
+let hwTool = "pen";
+let hwDrawing = false;
+let hwActiveStroke = null;
+let hwAppendMode = false;
+
+function hwLoadState(){
+  try {
+    const raw = localStorage.getItem(HW_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.pages) && parsed.pages.length) {
+      hwState = {
+        ruled: parsed.ruled !== false,
+        pageIndex: Math.min(parsed.pageIndex || 0, parsed.pages.length - 1),
+        pages: parsed.pages
+      };
+    }
+  } catch (e) {}
+}
+
+function hwCurrentPage(){
+  return hwState.pages[hwState.pageIndex] || hwState.pages[0];
+}
+
+function hwSaveState(){
+  const p = hwCurrentPage();
+  const out = document.getElementById("hwOutputText");
+  if (p && out) p.text = out.value;
+  try { localStorage.setItem(HW_STORAGE_KEY, JSON.stringify(hwState)); } catch (e) {}
+}
+
+function hwGetInkColor(){
+  return state.darkMode ? "#efe7da" : "#241f1b";
+}
+
+function hwSetTool(nextTool){
+  hwTool = nextTool;
+  document.getElementById("hwPenBtn")?.classList.toggle("active", hwTool === "pen");
+  document.getElementById("hwEraserBtn")?.classList.toggle("active", hwTool === "eraser");
+}
+
+function hwToggleRuled(){
+  hwState.ruled = !hwState.ruled;
+  document.getElementById("hwA4Lines")?.classList.toggle("hidden", !hwState.ruled);
+  hwSaveState();
+}
+
+function hwUpdateStats(){
+  const out = document.getElementById("hwOutputText");
+  const label = document.getElementById("hwStatsLabel");
+  if (!out || !label) return;
+  const txt = out.value || "";
+  const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+  label.textContent = `${words} слов · ${txt.length} зн.`;
+}
+
+function hwUpdatePageUI(){
+  const p = hwCurrentPage();
+  const ind = document.getElementById("hwPageIndicator");
+  if (ind) ind.textContent = `Лист ${hwState.pageIndex + 1} из ${hwState.pages.length}`;
+  const out = document.getElementById("hwOutputText");
+  if (out && document.activeElement !== out) {
+    out.value = p.text || "";
+  }
+  hwUpdateStats();
+}
+
+function hwRedrawCanvas(){
+  const canvas = document.getElementById("hwCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const p = hwCurrentPage();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  for (const s of (p.strokes || [])) {
+    if (!s.points || !s.points.length) continue;
+    ctx.save();
+    if (s.tool === "eraser") {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.strokeStyle = "rgba(0,0,0,1)";
+      ctx.lineWidth = (s.size || 6) * 4.5;
+    } else {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = hwGetInkColor();
+      ctx.lineWidth = s.size || 4;
+    }
+    ctx.beginPath();
+    ctx.moveTo(s.points[0].x, s.points[0].y);
+    for (let i = 1; i < s.points.length; i++) {
+      const prev = s.points[i - 1];
+      const curr = s.points[i];
+      ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) / 2, (prev.y + curr.y) / 2);
+    }
+    const last = s.points[s.points.length - 1];
+    ctx.lineTo(last.x, last.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+  hwUpdatePageUI();
+}
+
+function hwCanvasPoint(canvas, e){
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+    y: ((e.clientY - rect.top) / rect.height) * canvas.height
+  };
+}
+
+function hwUndoStroke(){
+  const p = hwCurrentPage();
+  if (!p.strokes.length) return;
+  p.undone.push(p.strokes.pop());
+  hwRedrawCanvas();
+  hwSaveState();
+}
+
+function hwRedoStroke(){
+  const p = hwCurrentPage();
+  if (!p.undone || !p.undone.length) return;
+  p.strokes.push(p.undone.pop());
+  hwRedrawCanvas();
+  hwSaveState();
+}
+
+function hwClearSheet(){
+  if (!confirm("Очистить текущий лист А4?")) return;
+  const p = hwCurrentPage();
+  p.undone = p.strokes.slice();
+  p.strokes = [];
+  hwRedrawCanvas();
+  hwSaveState();
+  toast("Лист очищен");
+}
+
+function hwAddPage(){
+  hwSaveState();
+  hwState.pages.push({ strokes: [], undone: [], text: "" });
+  hwState.pageIndex = hwState.pages.length - 1;
+  hwRedrawCanvas();
+  hwSaveState();
+  toast(`Добавлен лист ${hwState.pageIndex + 1}`);
+}
+
+function hwPrevPage(){
+  if (hwState.pageIndex <= 0) return;
+  hwSaveState();
+  hwState.pageIndex--;
+  hwRedrawCanvas();
+  hwSaveState();
+}
+
+function hwNextPage(){
+  if (hwState.pageIndex >= hwState.pages.length - 1) return;
+  hwSaveState();
+  hwState.pageIndex++;
+  hwRedrawCanvas();
+  hwSaveState();
+}
+
+function hwBuildOcrCanvas(){
+  const canvas = document.getElementById("hwCanvas");
+  const p = hwCurrentPage();
+  const off = document.createElement("canvas");
+  off.width = canvas ? canvas.width : 1240;
+  off.height = canvas ? canvas.height : 1754;
+  const octx = off.getContext("2d");
+
+  octx.fillStyle = "#ffffff";
+  octx.fillRect(0, 0, off.width, off.height);
+  octx.lineCap = "round";
+  octx.lineJoin = "round";
+
+  for (const s of (p.strokes || [])) {
+    if (!s.points || !s.points.length) continue;
+    octx.save();
+    if (s.tool === "eraser") {
+      octx.globalCompositeOperation = "destination-out";
+      octx.strokeStyle = "rgba(0,0,0,1)";
+      octx.lineWidth = (s.size || 6) * 4.5;
+    } else {
+      octx.globalCompositeOperation = "source-over";
+      octx.strokeStyle = "#111111";
+      octx.lineWidth = Math.max(5, (s.size || 4) * 1.15);
+    }
+    octx.beginPath();
+    octx.moveTo(s.points[0].x, s.points[0].y);
+    for (let i = 1; i < s.points.length; i++) {
+      const prev = s.points[i - 1];
+      const curr = s.points[i];
+      octx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) / 2, (prev.y + curr.y) / 2);
+    }
+    const last = s.points[s.points.length - 1];
+    octx.lineTo(last.x, last.y);
+    octx.stroke();
+    octx.restore();
+  }
+  return off;
+}
+
+function hwFormatRecognizedText(raw){
+  let text = String(raw || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  text = text
+    .replace(/[‐‑‒–—−]+/g, "—")
+    .replace(/\s+—\s+/g, " — ")
+    .replace(/\s+([,.:;!?…])/g, "$1")
+    .replace(/([([{«“])\s+/g, "$1")
+    .replace(/\s+([)\]}»”])/g, "$1");
+
+  const lines = text.split("\n").map(l => l.replace(/[ \t]+/g, " ").trim());
+  const paragraphs = [];
+  let buf = [];
+
+  for (const line of lines) {
+    if (!line) {
+      if (buf.length) {
+        paragraphs.push(buf.join(" "));
+        buf = [];
+      }
+      continue;
+    }
+    if (line.startsWith("— ") || line.startsWith("- ")) {
+      if (buf.length) {
+        paragraphs.push(buf.join(" "));
+        buf = [];
+      }
+      paragraphs.push(line.replace(/^- /, "— "));
+    } else {
+      buf.push(line);
+    }
+  }
+  if (buf.length) paragraphs.push(buf.join(" "));
+  return paragraphs.join("\n\n").trim();
+}
+
+async function hwRecognizeSheet(){
+  const p = hwCurrentPage();
+  if (!p.strokes || !p.strokes.length) {
+    toast("Сначала напиши что-нибудь на листе А4");
+    return;
+  }
+  const btn = document.getElementById("hwRecognizeBtn");
+  const status = document.getElementById("hwStatusBar");
+  const out = document.getElementById("hwOutputText");
+  const lang = document.getElementById("hwOcrLang")?.value || "rus+eng";
+
+  if (!window.Tesseract) {
+    if (status) status.textContent = "OCR-модуль не загрузился (проверь интернет). Текст можно вписать вручную ниже.";
+    toast("Tesseract.js недоступен");
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  if (status) status.textContent = "Подготовка листа и загрузка модели OCR…";
+
+  try {
+    const ocrCanvas = hwBuildOcrCanvas();
+    const res = await Tesseract.recognize(ocrCanvas, lang, {
+      logger: m => {
+        if (!status) return;
+        if (m.status === "recognizing text") {
+          status.textContent = `Распознавание: ${Math.round((m.progress || 0) * 100)}%`;
+        } else if (m.status) {
+          status.textContent = `OCR: ${m.status}`;
+        }
+      }
+    });
+
+    const formatted = hwFormatRecognizedText(res?.data?.text || "");
+    if (hwAppendMode && out.value.trim()) {
+      out.value = out.value.trim() + "\n\n" + formatted;
+    } else {
+      out.value = formatted;
+    }
+    hwAppendMode = false;
+    p.text = out.value;
+    hwUpdateStats();
+    hwSaveState();
+    if (status) status.textContent = "Готово! Абзацы, тире и знаки сохранены — проверь спорные буквы при необходимости.";
+    toast("Лист переведён в текст");
+  } catch (err) {
+    console.error(err);
+    if (status) status.textContent = "Ошибка распознавания. Попробуй написать крупнее или проверить сеть.";
+    toast("Ошибка OCR");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function hwAppendToOutput(){
+  hwAppendMode = true;
+  hwRecognizeSheet();
+}
+
+function hwCopyText(){
+  const txt = document.getElementById("hwOutputText")?.value || "";
+  if (!txt) return toast("Текст пуст");
+  navigator.clipboard?.writeText(txt).then(() => toast("Скопировано в буфер"));
+}
+
+function hwDownloadTxt(){
+  const txt = document.getElementById("hwOutputText")?.value || "";
+  if (!txt) return toast("Текст пуст");
+  const blob = new Blob(["\ufeff" + txt], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `handwriting-a4-page-${hwState.pageIndex + 1}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function hwInsertIntoChapter(){
+  const txt = (document.getElementById("hwOutputText")?.value || "").trim();
+  if (!txt) return toast("Сначала переведи лист в текст");
+  const b = activeBook();
+  const ch = activeChapter(b);
+  const htmlChunk = plainTextToEditorHtml(txt);
+  const existing = (ch.text || "").trim();
+  ch.text = existing ? existing + "<div><br></div>" + htmlChunk : htmlChunk;
+  ch.updated = Date.now();
+  b.updated = Date.now();
+  save();
+  toast(`Добавлено в главу «${ch.title || "Без названия"}»`);
+  page = "writing";
+  render();
+}
+
+function renderHandwritingPage(root){
+  hwLoadState();
+  const b = activeBook();
+  const ch = activeChapter(b);
+  root.innerHTML = heading(
+    "РУКОПИСНЫЙ ВВОД",
+    "Рукописный лист А4 → Текст",
+    `Пиши от руки мышью, пальцем или стилусом. Готовый текст можно сразу вставить в главу «${esc(ch.title || "Глава")}».`
+  ) + `
+  <div class="hw-toolbar">
+    <button type="button" class="btn" id="hwRecognizeBtn" onclick="hwRecognizeSheet()">✦ Перевести в текст</button>
+    <div class="hw-sep"></div>
+    <button type="button" class="btn secondary sm hw-tool-toggle ${hwTool==="pen"?"active":""}" id="hwPenBtn" onclick="hwSetTool('pen')">✎ Перо</button>
+    <button type="button" class="btn secondary sm hw-tool-toggle ${hwTool==="eraser"?"active":""}" id="hwEraserBtn" onclick="hwSetTool('eraser')">◻ Ластик</button>
+    <label class="hw-inline">Толщина
+      <input type="range" id="hwPenSize" min="2" max="14" value="4">
+    </label>
+    <label class="hw-inline">Язык OCR
+      <select id="hwOcrLang">
+        <option value="rus+eng" selected>RU + EN</option>
+        <option value="rus">Русский</option>
+        <option value="eng">English</option>
+      </select>
+    </label>
+    <button type="button" class="btn ghost sm" onclick="hwToggleRuled()">☰ Линовка</button>
+    <div class="hw-sep"></div>
+    <button type="button" class="btn secondary sm" onclick="hwUndoStroke()">↶ Назад</button>
+    <button type="button" class="btn secondary sm" onclick="hwRedoStroke()">↷ Вперёд</button>
+    <button type="button" class="btn ghost sm" onclick="hwClearSheet()">🗑 Очистить лист</button>
+  </div>
+
+  <div class="hw-workspace">
+    <div class="hw-sheet-panel">
+      <div class="hw-a4-frame">
+        <div class="hw-a4-lines ${hwState.ruled?"":"hidden"}" id="hwA4Lines"></div>
+        <canvas id="hwCanvas" width="1240" height="1754"></canvas>
+      </div>
+      <div class="hw-page-bar">
+        <button type="button" class="btn secondary sm" onclick="hwPrevPage()">← Страница</button>
+        <span class="sub" id="hwPageIndicator" style="margin:0">Лист ${hwState.pageIndex + 1} из ${hwState.pages.length}</span>
+        <button type="button" class="btn secondary sm" onclick="hwNextPage()">Страница →</button>
+        <button type="button" class="btn ghost sm" onclick="hwAddPage()">＋ Добавить лист А4</button>
+      </div>
+    </div>
+
+    <aside class="hw-result-panel">
+      <div class="hw-result-head">
+        <h2>Распознанный текст</h2>
+        <span class="sub" id="hwStatsLabel" style="margin:0">0 слов</span>
+      </div>
+      <div class="hw-status-bar" id="hwStatusBar">Готово к письму. Нарисуй текст на листе А4 и нажми «Перевести в текст».</div>
+      <textarea id="hwOutputText" placeholder="Здесь появится текст со всеми абзацами, тире (—) и знаками препинания. Его можно сразу отредактировать."></textarea>
+      <div class="hw-result-actions">
+        <button type="button" class="btn" onclick="hwInsertIntoChapter()">✍ Вставить в главу</button>
+        <button type="button" class="btn green sm" onclick="hwCopyText()">📋 Копировать</button>
+        <button type="button" class="btn secondary sm" onclick="hwDownloadTxt()">⬇ .TXT</button>
+        <button type="button" class="btn ghost sm" onclick="hwAppendToOutput()">＋ Дописать в конец</button>
+      </div>
+    </aside>
+  </div>`;
+
+  const canvas = document.getElementById("hwCanvas");
+  const out = document.getElementById("hwOutputText");
+
+  canvas.addEventListener("pointerdown", e => {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    canvas.setPointerCapture(e.pointerId);
+    hwDrawing = true;
+    const size = Number(document.getElementById("hwPenSize")?.value || 4) * 2.2;
+    const pt = hwCanvasPoint(canvas, e);
+    hwActiveStroke = { tool: hwTool, size, points: [pt] };
+    const p = hwCurrentPage();
+    p.strokes.push(hwActiveStroke);
+    p.undone = [];
+    hwRedrawCanvas();
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!hwDrawing || !hwActiveStroke) return;
+    hwActiveStroke.points.push(hwCanvasPoint(canvas, e));
+    hwRedrawCanvas();
+  });
+
+  const endStroke = () => {
+    if (!hwDrawing) return;
+    hwDrawing = false;
+    hwActiveStroke = null;
+    hwSaveState();
+  };
+  canvas.addEventListener("pointerup", endStroke);
+  canvas.addEventListener("pointercancel", endStroke);
+
+  out.addEventListener("input", () => {
+    hwUpdateStats();
+    hwSaveState();
+  });
+
+  hwRedrawCanvas();
+}
+
 </script>
 </body>
 </html>
