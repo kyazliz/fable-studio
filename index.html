@@ -682,18 +682,21 @@ textarea#hwOutputText{
   background-size:28px 28px
 }
 .rel-svg{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:7;overflow:visible
+}
+.rel-svg-under{
   position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible
 }
 .rel-edge-hit{pointer-events:stroke;cursor:pointer}
-.rel-labels-layer{position:absolute;inset:0;pointer-events:none;z-index:4}
+.rel-labels-layer{position:absolute;inset:0;pointer-events:none;z-index:9}
 .rel-edge-label{
   position:absolute;transform:translate(-50%,-50%);
   background:var(--surface);color:var(--ink);
-  border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));
+  border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line));
   border-radius:999px;padding:3px 10px;
   font:600 11.5px/1.25 system-ui;white-space:nowrap;max-width:210px;
   overflow:hidden;text-overflow:ellipsis;
-  box-shadow:0 3px 10px #00000018;
+  box-shadow:0 3px 12px #00000028;
   pointer-events:auto;cursor:pointer;
   transition:transform .12s,border-color .12s,box-shadow .12s
 }
@@ -1871,7 +1874,26 @@ function mergeStates(local, remote){
       world: mergeByUpdated(rb.world || [], lb.world || [], deleted),
       tracks: (lb.tracks && lb.tracks.length >= (rb.tracks?.length || 0)) ? lb.tracks : (rb.tracks || defaultTracks()),
       timeline: mergeByUpdated(rb.timeline || [], lb.timeline || [], deleted),
-      relPositions: { ...(rb.relPositions || {}), ...(lb.relPositions || {}) },
+      relPositions: (() => {
+        const mergedPos = {};
+        const rp = rb.relPositions || {};
+        const lp = lb.relPositions || {};
+        const ids = new Set([...Object.keys(rp), ...Object.keys(lp)]);
+        for (const k of ids) {
+          const rEntry = rp[k];
+          const lEntry = lp[k];
+          if (lEntry && typeof lEntry.x === "number" && typeof lEntry.y === "number") {
+            if (rEntry && typeof rEntry.x === "number" && typeof rEntry.y === "number" && (rEntry.updated || 0) > (lEntry.updated || 0)) {
+              mergedPos[k] = { ...rEntry };
+            } else {
+              mergedPos[k] = { ...lEntry };
+            }
+          } else if (rEntry && typeof rEntry.x === "number" && typeof rEntry.y === "number") {
+            mergedPos[k] = { ...rEntry };
+          }
+        }
+        return mergedPos;
+      })(),
       relLinks: mergeByUpdated(rb.relLinks || [], lb.relLinks || [], deleted),
       updated: Math.max(lb.updated || 0, rb.updated || 0)
     };
@@ -4131,8 +4153,6 @@ function scrollMatchIntoEditor(editor, startOffset, length){
   const targetTop = editor.scrollTop + (rect.top - editorRect.top) - editor.clientHeight * 0.35;
   editor.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
 
-  // Выделяем найденный фрагмент в тексте, НО не вызываем editor.focus(),
-  // чтобы курсор не улетал в редактор при наборе запроса в поле поиска.
   if (window.CSS && CSS.highlights) {
     CSS.highlights.set("fable-search-current", new Highlight(range));
   }
@@ -4323,7 +4343,6 @@ function applyPendingChapterJump(){
   pendingChapterJump = null;
 }
 
-
 /* === HANDWRITING A4 -> TEXT MODULE === */
 const HW_STORAGE_KEY = "fable-handwriting-a4-v1";
 const HW_DICT_STORAGE_KEY = "fable-handwriting-dict-v1";
@@ -4434,7 +4453,8 @@ function hwApplyDictionary(text){
       const re = new RegExp(`(?<![\\p{L}\\p{N}_])${hwEscapeRegExp(from)}(?![\\p{L}\\p{N}_])`, "gu");
       result = result.replace(re, to);
     } else {
-      result = result.split(from).join(to);
+      const re = new RegExp(hwEscapeRegExp(from), "gu");
+      result = result.replace(re, to);
     }
   }
   return result;
@@ -4442,497 +4462,415 @@ function hwApplyDictionary(text){
 
 function hwApplyDictionaryToOutput(){
   const out = document.getElementById("hwOutputText");
-  if (!out || !out.value.trim()) return toast("Текст пуст");
-  out.value = hwApplyDictionary(out.value);
-  hwUpdateStats();
+  if (!out) return;
+  const before = out.value;
+  const after = hwApplyDictionary(before);
+  out.value = after;
   hwSaveState();
-  toast("Словарь применён к тексту");
+  toast(after !== before ? "Словарь применён к тексту" : "Совпадений для замены не найдено");
 }
 
-function hwGetInkColor(){
-  return state.darkMode ? "#efe7da" : "#241f1b";
-}
-
-function hwSetTool(nextTool){
-  hwTool = nextTool;
-  document.getElementById("hwPenBtn")?.classList.toggle("active", hwTool === "pen");
-  document.getElementById("hwEraserBtn")?.classList.toggle("active", hwTool === "eraser");
-}
-
-function hwToggleRuled(){
-  hwState.ruled = !hwState.ruled;
-  document.getElementById("hwA4Lines")?.classList.toggle("hidden", !hwState.ruled);
-  hwSaveState();
-}
-
-function hwTogglePreviewPanel(){
-  hwShowPreview = !hwShowPreview;
-  const box = document.getElementById("hwPreviewPanel");
-  if (box) box.style.display = hwShowPreview ? "flex" : "none";
-  if (hwShowPreview) hwRefreshOcrPreview();
-}
-
-function hwToggleDictPanel(){
-  hwShowDict = !hwShowDict;
-  const box = document.getElementById("hwDictPanel");
-  if (box) box.style.display = hwShowDict ? "flex" : "none";
-}
-
-function hwUpdateStats(){
-  const out = document.getElementById("hwOutputText");
-  const label = document.getElementById("hwStatsLabel");
-  if (!out || !label) return;
-  const txt = out.value || "";
-  const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
-  label.textContent = `${words} слов · ${txt.length} зн.`;
-}
-
-function hwUpdatePageUI(){
+function renderHandwritingPage(root){
+  hwLoadState();
+  const b = activeBook();
   const p = hwCurrentPage();
-  const ind = document.getElementById("hwPageIndicator");
-  if (ind) ind.textContent = `Лист ${hwState.pageIndex + 1} из ${hwState.pages.length}`;
-  const out = document.getElementById("hwOutputText");
-  if (out && document.activeElement !== out) {
-    out.value = p.text || "";
-  }
-  hwUpdateStats();
+
+  root.innerHTML = heading(
+    "РУКОПИСНЫЙ ВВОД",
+    "Рукопись А4 → Текст",
+    "Пиши от руки стилусом, мышью или пальцем на листе А4 и распознавай страницу в текст для книги.",
+    `<span class="sub">Книга: <b>${esc(b.title)}</b></span>`
+  ) + `
+  <div class="hw-toolbar">
+    <button type="button" class="btn sm ${hwTool==="pen"?"":"secondary"}" id="hwPenBtn" onclick="hwSetTool('pen')">✒ Перо</button>
+    <button type="button" class="btn sm ${hwTool==="eraser"?"":"secondary"}" id="hwEraserBtn" onclick="hwSetTool('eraser')">🧽 Ластик</button>
+    <div class="hw-sep"></div>
+    <label class="hw-inline">Толщина <input type="range" id="hwSize" min="2" max="26" value="5"></label>
+    <label class="hw-inline">Цвет <input type="color" id="hwColor" value="#241c18" style="width:34px;height:28px;padding:2px;border-radius:6px"></label>
+    <label class="hw-inline">Язык OCR
+      <select id="hwLang">
+        <option value="rus+eng" selected>RU + EN</option>
+        <option value="rus">RU</option>
+        <option value="eng">EN</option>
+      </select>
+    </label>
+    <div class="hw-sep"></div>
+    <button type="button" class="btn ghost sm" onclick="hwUndo()">↶ Назад</button>
+    <button type="button" class="btn ghost sm" onclick="hwRedo()">↷ Повтор</button>
+    <button type="button" class="btn ghost sm" onclick="hwClearPage()">🗑 Очистить лист</button>
+    <button type="button" class="btn ghost sm ${hwState.ruled?"active":""} hw-tool-toggle" id="hwRuleBtn" onclick="hwToggleRuled()">📏 Линовка</button>
+    <button type="button" class="btn ghost sm ${hwAppendMode?"active":""} hw-tool-toggle" id="hwAppendBtn" onclick="hwToggleAppend()">➕ Дописывать</button>
+    <div class="hw-sep"></div>
+    <button type="button" class="btn sm" id="hwRecognizeBtn" onclick="hwRecognize()">✨ Распознать в текст</button>
+  </div>
+
+  <div class="hw-workspace">
+    <div class="hw-sheet-panel">
+      <div class="hw-a4-frame" id="hwFrame">
+        <div class="hw-a4-lines ${hwState.ruled?"":"hidden"}" id="hwLines"></div>
+        <canvas id="hwCanvas"></canvas>
+      </div>
+      <div class="hw-page-bar">
+        <button type="button" class="btn secondary sm" onclick="hwPrevPage()">← Пред.</button>
+        <span class="sub" id="hwPageLabel">Страница ${hwState.pageIndex + 1} из ${hwState.pages.length}</span>
+        <button type="button" class="btn secondary sm" onclick="hwNextPage()">След. →</button>
+        <button type="button" class="btn ghost sm" onclick="hwAddPage()">＋ Новый лист А4</button>
+        <button type="button" class="btn ghost sm" onclick="hwExportPng()">⬇ PNG</button>
+      </div>
+    </div>
+
+    <div class="hw-result-panel">
+      <div class="hw-result-head">
+        <h2>Распознанный текст</h2>
+        <select id="hwTargetChapter" style="width:auto;padding:6px 10px;font-size:12px">
+          ${(b.chapters||[]).map((ch, i) => `<option value="${ch.id}" ${ch.id===b.activeChapterId?"selected":""}>${i+1}. ${esc(ch.title||"Глава")}</option>`).join("")}
+        </select>
+      </div>
+      <div class="hw-status-bar" id="hwStatus">Готово к письму. Для лучшего OCR пиши крупнее и разборчивее.</div>
+      <textarea id="hwOutputText" placeholder="Здесь появится распознанный текст… Его можно свободно отредактировать перед вставкой в главу." oninput="hwSaveState()">${esc(p.text || "")}</textarea>
+      <div class="hw-result-actions">
+        <button type="button" class="btn green sm" onclick="hwInsertIntoChapter()">📥 Вставить в главу</button>
+        <button type="button" class="btn secondary sm" onclick="hwSaveAsNote()">📄 В листочки</button>
+        <button type="button" class="btn ghost sm" onclick="hwApplyDictionaryToOutput()">📖 Применить словарь</button>
+        <button type="button" class="btn ghost sm" onclick="hwCopyText()">📋 Копировать</button>
+      </div>
+
+      <div class="hw-subpanel">
+        <div class="hw-subpanel-head">
+          <strong>Превью для OCR (что ушло в распознавание)</strong>
+          <button type="button" class="btn ghost sm" id="hwPreviewToggleBtn" onclick="hwTogglePreview()">${hwShowPreview ? "Скрыть" : "Показать"}</button>
+        </div>
+        <div id="hwPreviewBody" style="${hwShowPreview ? "" : "display:none"}">
+          ${hwPreviewDataUrl
+            ? `<img class="hw-ocr-preview-img" id="hwPreviewImg" src="${hwPreviewDataUrl}" alt="Превью листа для OCR">`
+            : `<div class="hw-dict-hint" id="hwPreviewEmpty">Нажми «✨ Распознать в текст», чтобы увидеть подготовленный лист.</div>`
+          }
+        </div>
+      </div>
+
+      <div class="hw-subpanel">
+        <div class="hw-subpanel-head">
+          <strong>Словарь автозамен</strong>
+          <button type="button" class="btn ghost sm" id="hwDictToggleBtn" onclick="hwToggleDict()">${hwShowDict ? "Скрыть" : "Показать"}</button>
+        </div>
+        <div id="hwDictBody" style="${hwShowDict ? "" : "display:none"}">
+          <textarea class="hw-dict-box" id="hwDictTextarea" oninput="hwSaveDict()">${esc(hwDictText)}</textarea>
+          <div class="hw-dict-hint">Формат строки: <code>ошибка =&gt; исправление</code>. Строки с <code>#</code> игнорируются.</div>
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+            <button type="button" class="btn secondary sm" onclick="hwApplyDictionaryToOutput()">Применить сейчас</button>
+            <button type="button" class="btn ghost sm" onclick="hwResetDict()">Сбросить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  hwInitCanvas();
 }
 
-function hwRefreshOcrPreview(){
-  const off = hwBuildOcrCanvas();
-  hwPreviewDataUrl = off.toDataURL("image/png");
-  const img = document.getElementById("hwOcrPreviewImg");
-  const meta = document.getElementById("hwOcrPreviewMeta");
-  if (img) img.src = hwPreviewDataUrl;
-  if (meta) {
-    const p = hwCurrentPage();
-    const count = (p.strokes || []).filter(s => s.tool !== "eraser").length;
-    meta.textContent = count ? `1240×1754 · штрихов: ${count}` : "Лист пуст";
+function hwTogglePreview(){
+  hwShowPreview = !hwShowPreview;
+  const body = document.getElementById("hwPreviewBody");
+  const btn = document.getElementById("hwPreviewToggleBtn");
+  if (body) body.style.display = hwShowPreview ? "" : "none";
+  if (btn) btn.textContent = hwShowPreview ? "Скрыть" : "Показать";
+}
+
+function hwToggleDict(){
+  hwShowDict = !hwShowDict;
+  const body = document.getElementById("hwDictBody");
+  const btn = document.getElementById("hwDictToggleBtn");
+  if (body) body.style.display = hwShowDict ? "" : "none";
+  if (btn) btn.textContent = hwShowDict ? "Скрыть" : "Показать";
+}
+
+function hwUpdatePreviewUI(){
+  const body = document.getElementById("hwPreviewBody");
+  if (!body) return;
+  if (!hwPreviewDataUrl) {
+    body.innerHTML = `<div class="hw-dict-hint" id="hwPreviewEmpty">Нажми «✨ Распознать в текст», чтобы увидеть подготовленный лист.</div>`;
+  } else {
+    body.innerHTML = `<img class="hw-ocr-preview-img" id="hwPreviewImg" src="${hwPreviewDataUrl}" alt="Превью листа для OCR">`;
   }
+}
+
+function hwInitCanvas(){
+  const canvas = document.getElementById("hwCanvas");
+  if (!canvas) return;
+  const resize = () => {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    hwRedrawCanvas();
+  };
+  resize();
+  window.removeEventListener("resize", hwInitCanvas._onResize || (()=>{}));
+  hwInitCanvas._onResize = resize;
+  window.addEventListener("resize", resize);
+
+  const getPt = e => {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, p: e.pressure || 0.5 };
+  };
+
+  canvas.onpointerdown = e => {
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    const p = hwCurrentPage();
+    hwDrawing = true;
+    const size = +(document.getElementById("hwSize")?.value || 5);
+    const color = document.getElementById("hwColor")?.value || "#241c18";
+    hwActiveStroke = { tool: hwTool, color, size, pts: [getPt(e)] };
+    p.strokes.push(hwActiveStroke);
+    p.undone = [];
+    hwRedrawCanvas();
+  };
+  canvas.onpointermove = e => {
+    if (!hwDrawing || !hwActiveStroke) return;
+    hwActiveStroke.pts.push(getPt(e));
+    hwRedrawCanvas();
+  };
+  const endDraw = () => {
+    if (!hwDrawing) return;
+    hwDrawing = false;
+    hwActiveStroke = null;
+    hwSaveState();
+  };
+  canvas.onpointerup = endDraw;
+  canvas.onpointercancel = endDraw;
 }
 
 function hwRedrawCanvas(){
   const canvas = document.getElementById("hwCanvas");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
   const p = hwCurrentPage();
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
   for (const s of (p.strokes || [])) {
-    if (!s.points || !s.points.length) continue;
+    if (!s.pts || !s.pts.length) continue;
     ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     if (s.tool === "eraser") {
       ctx.globalCompositeOperation = "destination-out";
       ctx.strokeStyle = "rgba(0,0,0,1)";
-      ctx.lineWidth = (s.size || 6) * 4.5;
+      ctx.lineWidth = (s.size || 5) * 4.2 * (w / 794);
     } else {
       ctx.globalCompositeOperation = "source-over";
-      ctx.strokeStyle = hwGetInkColor();
-      ctx.lineWidth = s.size || 4;
+      ctx.strokeStyle = s.color || "#241c18";
+      ctx.lineWidth = (s.size || 5) * (w / 794);
     }
     ctx.beginPath();
-    ctx.moveTo(s.points[0].x, s.points[0].y);
-    for (let i = 1; i < s.points.length; i++) {
-      const prev = s.points[i - 1];
-      const curr = s.points[i];
-      ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) / 2, (prev.y + curr.y) / 2);
-    }
-    const last = s.points[s.points.length - 1];
-    ctx.lineTo(last.x, last.y);
+    ctx.moveTo(s.pts[0].x * w, s.pts[0].y * h);
+    for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i].x * w, s.pts[i].y * h);
+    if (s.pts.length === 1) ctx.lineTo(s.pts[0].x * w + 0.1, s.pts[0].y * h + 0.1);
     ctx.stroke();
     ctx.restore();
   }
-  hwUpdatePageUI();
-  if (hwShowPreview) hwRefreshOcrPreview();
 }
 
-function hwCanvasPoint(canvas, e){
-  const rect = canvas.getBoundingClientRect();
-  return {
-    x: ((e.clientX - rect.left) / rect.width) * canvas.width,
-    y: ((e.clientY - rect.top) / rect.height) * canvas.height
-  };
+function hwSetTool(t){
+  hwTool = t;
+  document.getElementById("hwPenBtn")?.classList.toggle("secondary", t !== "pen");
+  document.getElementById("hwEraserBtn")?.classList.toggle("secondary", t !== "eraser");
 }
-
-function hwUndoStroke(){
+function hwUndo(){
   const p = hwCurrentPage();
   if (!p.strokes.length) return;
   p.undone.push(p.strokes.pop());
-  hwRedrawCanvas();
-  hwSaveState();
+  hwRedrawCanvas(); hwSaveState();
 }
-
-function hwRedoStroke(){
+function hwRedo(){
   const p = hwCurrentPage();
-  if (!p.undone || !p.undone.length) return;
+  if (!p.undone.length) return;
   p.strokes.push(p.undone.pop());
-  hwRedrawCanvas();
-  hwSaveState();
+  hwRedrawCanvas(); hwSaveState();
 }
-
-function hwClearSheet(){
+function hwClearPage(){
   if (!confirm("Очистить текущий лист А4?")) return;
   const p = hwCurrentPage();
-  p.undone = p.strokes.slice();
-  p.strokes = [];
-  hwRedrawCanvas();
-  hwSaveState();
-  toast("Лист очищен");
+  p.strokes = []; p.undone = [];
+  hwRedrawCanvas(); hwSaveState();
 }
-
+function hwToggleRuled(){
+  hwState.ruled = !hwState.ruled;
+  document.getElementById("hwLines")?.classList.toggle("hidden", !hwState.ruled);
+  document.getElementById("hwRuleBtn")?.classList.toggle("active", hwState.ruled);
+  hwSaveState();
+}
+function hwToggleAppend(){
+  hwAppendMode = !hwAppendMode;
+  document.getElementById("hwAppendBtn")?.classList.toggle("active", hwAppendMode);
+  toast(hwAppendMode ? "Режим: дописывать к тексту" : "Режим: заменять текст");
+}
+function hwPrevPage(){
+  hwSaveState();
+  if (hwState.pageIndex > 0) { hwState.pageIndex--; render(); }
+}
+function hwNextPage(){
+  hwSaveState();
+  if (hwState.pageIndex < hwState.pages.length - 1) { hwState.pageIndex++; render(); }
+}
 function hwAddPage(){
   hwSaveState();
   hwState.pages.push({ strokes: [], undone: [], text: "" });
   hwState.pageIndex = hwState.pages.length - 1;
-  hwRedrawCanvas();
-  hwSaveState();
-  toast(`Добавлен лист ${hwState.pageIndex + 1}`);
+  render();
 }
-
-function hwPrevPage(){
-  if (hwState.pageIndex <= 0) return;
-  hwSaveState();
-  hwState.pageIndex--;
-  hwRedrawCanvas();
-  hwSaveState();
-}
-
-function hwNextPage(){
-  if (hwState.pageIndex >= hwState.pages.length - 1) return;
-  hwSaveState();
-  hwState.pageIndex++;
-  hwRedrawCanvas();
-  hwSaveState();
-}
-
-function hwBuildOcrCanvas(){
-  const canvas = document.getElementById("hwCanvas");
+function hwRenderCleanImage(scale=2){
   const p = hwCurrentPage();
+  const w = Math.round(794 * scale), h = Math.round(1123 * scale);
   const off = document.createElement("canvas");
-  off.width = canvas ? canvas.width : 1240;
-  off.height = canvas ? canvas.height : 1754;
-  const octx = off.getContext("2d");
-
-  octx.fillStyle = "#ffffff";
-  octx.fillRect(0, 0, off.width, off.height);
-  octx.lineCap = "round";
-  octx.lineJoin = "round";
-
+  off.width = w; off.height = h;
+  const ctx = off.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
   for (const s of (p.strokes || [])) {
-    if (!s.points || !s.points.length) continue;
-    octx.save();
-    if (s.tool === "eraser") {
-      octx.globalCompositeOperation = "destination-out";
-      octx.strokeStyle = "rgba(0,0,0,1)";
-      octx.lineWidth = (s.size || 6) * 4.5;
-    } else {
-      octx.globalCompositeOperation = "source-over";
-      octx.strokeStyle = "#111111";
-      octx.lineWidth = Math.max(6, (s.size || 4) * 1.25);
-    }
-    octx.beginPath();
-    octx.moveTo(s.points[0].x, s.points[0].y);
-    for (let i = 1; i < s.points.length; i++) {
-      const prev = s.points[i - 1];
-      const curr = s.points[i];
-      octx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) / 2, (prev.y + curr.y) / 2);
-    }
-    const last = s.points[s.points.length - 1];
-    octx.lineTo(last.x, last.y);
-    octx.stroke();
-    octx.restore();
+    if (s.tool === "eraser" || !s.pts || !s.pts.length) continue;
+    ctx.save();
+    ctx.strokeStyle = "#111111";
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(3, (s.size || 5) * 1.35) * scale;
+    ctx.beginPath();
+    ctx.moveTo(s.pts[0].x * w, s.pts[0].y * h);
+    for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i].x * w, s.pts[i].y * h);
+    if (s.pts.length === 1) ctx.lineTo(s.pts[0].x * w + 0.1, s.pts[0].y * h + 0.1);
+    ctx.stroke();
+    ctx.restore();
   }
   return off;
 }
-
-function hwFormatRecognizedText(raw){
-  let text = String(raw || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-  text = text
-    .replace(/[‐‑‒–—−]+/g, "—")
-    .replace(/\s+—\s+/g, " — ")
-    .replace(/\s+([,.:;!?…])/g, "$1")
-    .replace(/([([{«“])\s+/g, "$1")
-    .replace(/\s+([)\]}»”])/g, "$1");
-
-  const lines = text.split("\n").map(l => l.replace(/[ \t]+/g, " ").trim());
-  const paragraphs = [];
-  let buf = [];
-
-  for (const line of lines) {
-    if (!line) {
-      if (buf.length) {
-        paragraphs.push(buf.join(" "));
-        buf = [];
-      }
-      continue;
-    }
-    if (line.startsWith("— ") || line.startsWith("- ")) {
-      if (buf.length) {
-        paragraphs.push(buf.join(" "));
-        buf = [];
-      }
-      paragraphs.push(line.replace(/^- /, "— "));
-    } else {
-      buf.push(line);
-    }
-  }
-  if (buf.length) paragraphs.push(buf.join(" "));
-  return hwApplyDictionary(paragraphs.join("\n\n").trim());
+function hwExportPng(){
+  const off = hwRenderCleanImage(2);
+  const a = document.createElement("a");
+  a.href = off.toDataURL("image/png");
+  a.download = `fable-a4-page-${hwState.pageIndex + 1}.png`;
+  a.click();
 }
-
-async function hwRecognizeSheet(){
+async function hwRecognize(){
   const p = hwCurrentPage();
-  if (!p.strokes || !p.strokes.length) {
-    toast("Сначала напиши что-нибудь на листе А4");
-    return;
-  }
+  if (!p.strokes || !p.strokes.length) return toast("Сначала напиши что-нибудь на листе А4");
+  const status = document.getElementById("hwStatus");
   const btn = document.getElementById("hwRecognizeBtn");
-  const status = document.getElementById("hwStatusBar");
-  const out = document.getElementById("hwOutputText");
-  const lang = document.getElementById("hwOcrLang")?.value || "rus+eng";
+  const lang = document.getElementById("hwLang")?.value || "rus+eng";
+  if (!window.Tesseract) return toast("Библиотека OCR не загрузилась — проверь интернет");
 
-  if (!window.Tesseract) {
-    if (status) status.textContent = "OCR-модуль не загрузился (проверь интернет). Текст можно вписать вручную ниже.";
-    toast("Tesseract.js недоступен");
-    return;
-  }
+  const off = hwRenderCleanImage(2);
+  hwPreviewDataUrl = off.toDataURL("image/png");
+  hwUpdatePreviewUI();
 
-  if (btn) btn.disabled = true;
-  if (status) status.textContent = "Подготовка листа и загрузка модели OCR…";
-
+  btn.disabled = true;
   try {
-    const ocrCanvas = hwBuildOcrCanvas();
-    hwRefreshOcrPreview();
-    const res = await Tesseract.recognize(ocrCanvas, lang, {
+    const res = await Tesseract.recognize(off, lang, {
       logger: m => {
-        if (!status) return;
-        if (m.status === "recognizing text") {
-          status.textContent = `Распознавание: ${Math.round((m.progress || 0) * 100)}%`;
-        } else if (m.status) {
+        if (m.status === "recognizing text" && status) {
+          status.textContent = `Распознаю рукопись… ${Math.round((m.progress || 0) * 100)}%`;
+        } else if (status && m.status) {
           status.textContent = `OCR: ${m.status}`;
         }
       }
     });
-
-    const formatted = hwFormatRecognizedText(res?.data?.text || "");
-    if (hwAppendMode && out.value.trim()) {
-      out.value = out.value.trim() + "\n\n" + formatted;
-    } else {
-      out.value = formatted;
+    const rawText = (res.data?.text || "").trim();
+    const cleaned = hwApplyDictionary(rawText).trim();
+    const out = document.getElementById("hwOutputText");
+    if (out) {
+      out.value = hwAppendMode && out.value.trim()
+        ? (out.value.trim() + "\n\n" + cleaned)
+        : cleaned;
     }
-    hwAppendMode = false;
-    p.text = out.value;
-    hwUpdateStats();
     hwSaveState();
-    if (status) status.textContent = "Готово! Применена пунктуация и твой словарь автозамен.";
-    toast("Лист переведён в текст");
+    if (status) status.textContent = cleaned ? "Готово! Текст распознан и проверен по словарю." : "Текст не распознан — попробуй написать крупнее.";
   } catch (err) {
     console.error(err);
-    if (status) status.textContent = "Ошибка распознавания. Попробуй написать крупнее или проверить сеть.";
+    if (status) status.textContent = "Ошибка распознавания OCR";
     toast("Ошибка OCR");
   } finally {
-    if (btn) btn.disabled = false;
+    btn.disabled = false;
   }
 }
-
-function hwAppendToOutput(){
-  hwAppendMode = true;
-  hwRecognizeSheet();
-}
-
-function hwCopyText(){
-  const txt = document.getElementById("hwOutputText")?.value || "";
-  if (!txt) return toast("Текст пуст");
-  navigator.clipboard?.writeText(txt).then(() => toast("Скопировано в буфер"));
-}
-
-function hwDownloadTxt(){
-  const txt = document.getElementById("hwOutputText")?.value || "";
-  if (!txt) return toast("Текст пуст");
-  const blob = new Blob(["\ufeff" + txt], { type: "text/plain;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `handwriting-a4-page-${hwState.pageIndex + 1}.txt`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
 function hwInsertIntoChapter(){
-  const txt = (document.getElementById("hwOutputText")?.value || "").trim();
-  if (!txt) return toast("Сначала переведи лист в текст");
+  const out = document.getElementById("hwOutputText");
+  const text = (out?.value || "").trim();
+  if (!text) return toast("Нет текста для вставки");
   const b = activeBook();
-  const ch = activeChapter(b);
-  const htmlChunk = plainTextToEditorHtml(txt);
-  const existing = (ch.text || "").trim();
-  ch.text = existing ? existing + "<div><br></div>" + htmlChunk : htmlChunk;
+  const chId = document.getElementById("hwTargetChapter")?.value || b.activeChapterId;
+  const ch = (b.chapters || []).find(c => c.id === chId) || activeChapter(b);
+  const currentPlain = isHtmlString(ch.text || "") ? editorHtmlToPlainText(ch.text || "") : (ch.text || "");
+  const nextPlain = currentPlain.trim() ? (currentPlain.trim() + "\n\n" + text) : text;
+  ch.text = plainTextToEditorHtml(nextPlain);
   ch.updated = Date.now();
+  b.activeChapterId = ch.id;
   b.updated = Date.now();
   save();
-  toast(`Добавлено в главу «${ch.title || "Без названия"}»`);
-  page = "writing";
-  render();
+  toast(`Текст добавлен в «${ch.title || "Глава"}»`);
 }
-
-function renderHandwritingPage(root){
-  hwLoadState();
-  const b = activeBook();
-  const ch = activeChapter(b);
-  root.innerHTML = heading(
-    "РУКОПИСНЫЙ ВВОД",
-    "Рукописный лист А4 → Текст",
-    `Пиши от руки мышью, пальцем или стилусом. Готовый текст можно сразу вставить в главу «${esc(ch.title || "Глава")}».`
-  ) + `
-  <div class="hw-toolbar">
-    <button type="button" class="btn" id="hwRecognizeBtn" onclick="hwRecognizeSheet()">✦ Перевести в текст</button>
-    <div class="hw-sep"></div>
-    <button type="button" class="btn secondary sm hw-tool-toggle ${hwTool==="pen"?"active":""}" id="hwPenBtn" onclick="hwSetTool('pen')">✎ Перо</button>
-    <button type="button" class="btn secondary sm hw-tool-toggle ${hwTool==="eraser"?"active":""}" id="hwEraserBtn" onclick="hwSetTool('eraser')">◻ Ластик</button>
-    <label class="hw-inline">Толщина
-      <input type="range" id="hwPenSize" min="2" max="14" value="4">
-    </label>
-    <label class="hw-inline">Язык OCR
-      <select id="hwOcrLang">
-        <option value="rus+eng" selected>RU + EN</option>
-        <option value="rus">Русский</option>
-        <option value="eng">English</option>
-      </select>
-    </label>
-    <button type="button" class="btn ghost sm" onclick="hwToggleRuled()">☰ Линовка</button>
-    <button type="button" class="btn ghost sm" onclick="hwTogglePreviewPanel()">🖼 Предпросмотр OCR</button>
-    <button type="button" class="btn ghost sm" onclick="hwToggleDictPanel()">📖 Словарь замен</button>
-    <div class="hw-sep"></div>
-    <button type="button" class="btn secondary sm" onclick="hwUndoStroke()">↶ Назад</button>
-    <button type="button" class="btn secondary sm" onclick="hwRedoStroke()">↷ Вперёд</button>
-    <button type="button" class="btn ghost sm" onclick="hwClearSheet()">🗑 Очистить лист</button>
-  </div>
-
-  <div class="hw-workspace">
-    <div class="hw-sheet-panel">
-      <div class="hw-a4-frame">
-        <div class="hw-a4-lines ${hwState.ruled?"":"hidden"}" id="hwA4Lines"></div>
-        <canvas id="hwCanvas" width="1240" height="1754"></canvas>
-      </div>
-      <div class="hw-page-bar">
-        <button type="button" class="btn secondary sm" onclick="hwPrevPage()">← Страница</button>
-        <span class="sub" id="hwPageIndicator" style="margin:0">Лист ${hwState.pageIndex + 1} из ${hwState.pages.length}</span>
-        <button type="button" class="btn secondary sm" onclick="hwNextPage()">Страница →</button>
-        <button type="button" class="btn ghost sm" onclick="hwAddPage()">＋ Добавить лист А4</button>
-      </div>
-    </div>
-
-    <aside class="hw-result-panel">
-      <div class="hw-result-head">
-        <h2>Распознанный текст</h2>
-        <span class="sub" id="hwStatsLabel" style="margin:0">0 слов</span>
-      </div>
-      <div class="hw-status-bar" id="hwStatusBar">Готово к письму. Проверь предпросмотр OCR слева и нажми «Перевести в текст».</div>
-      <textarea id="hwOutputText" placeholder="Здесь появится текст со всеми абзацами, тире (—) и знаками препинания. Его можно сразу отредактировать."></textarea>
-      <div class="hw-result-actions">
-        <button type="button" class="btn" onclick="hwInsertIntoChapter()">✍ Вставить в главу</button>
-        <button type="button" class="btn green sm" onclick="hwCopyText()">📋 Копировать</button>
-        <button type="button" class="btn secondary sm" onclick="hwDownloadTxt()">⬇ .TXT</button>
-        <button type="button" class="btn ghost sm" onclick="hwAppendToOutput()">＋ Дописать в конец</button>
-      </div>
-
-      <div class="hw-subpanel" id="hwPreviewPanel" style="display:${hwShowPreview?"flex":"none"}">
-        <div class="hw-subpanel-head">
-          <strong>Предпросмотр OCR-картинки</strong>
-          <span class="sub" id="hwOcrPreviewMeta" style="margin:0">1240×1754</span>
-        </div>
-        <img class="hw-ocr-preview-img" id="hwOcrPreviewImg" alt="Предпросмотр картинки для OCR">
-        <div class="hw-dict-hint">Именно в таком виде (белый фон, тёмные штрихи без линовки) лист уходит в Tesseract.js.</div>
-      </div>
-
-      <div class="hw-subpanel" id="hwDictPanel" style="display:${hwShowDict?"flex":"none"}">
-        <div class="hw-subpanel-head">
-          <strong>Словарь автозамен почерка</strong>
-          <div style="display:flex;gap:5px;flex-wrap:wrap">
-            <button type="button" class="btn secondary sm" onclick="hwApplyDictionaryToOutput()">Применить</button>
-            <button type="button" class="btn ghost sm" onclick="hwSaveDict()">Сохранить</button>
-            <button type="button" class="btn ghost sm" onclick="hwResetDict()">Сброс</button>
-          </div>
-        </div>
-        <textarea class="hw-dict-box" id="hwDictTextarea">${esc(hwDictText)}</textarea>
-        <div class="hw-dict-hint">Формат: <code>ошибка =&gt; исправление</code> (по одному правилу на строку). Строки с <code>#</code> игнорируются.</div>
-      </div>
-    </aside>
-  </div>`;
-
-  const canvas = document.getElementById("hwCanvas");
+function hwSaveAsNote(){
   const out = document.getElementById("hwOutputText");
-  const dictEl = document.getElementById("hwDictTextarea");
-
-  canvas.addEventListener("pointerdown", e => {
-    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
-    canvas.setPointerCapture(e.pointerId);
-    hwDrawing = true;
-    const size = Number(document.getElementById("hwPenSize")?.value || 4) * 2.2;
-    const pt = hwCanvasPoint(canvas, e);
-    hwActiveStroke = { tool: hwTool, size, points: [pt] };
-    const p = hwCurrentPage();
-    p.strokes.push(hwActiveStroke);
-    p.undone = [];
-    hwRedrawCanvas();
+  const text = (out?.value || "").trim();
+  if (!text) return toast("Нет текста для листочка");
+  const b = activeBook();
+  state.notes.unshift({
+    id: uid(),
+    title: `Рукопись А4 · стр. ${hwState.pageIndex + 1}`,
+    body: text,
+    tag: state.tags[0]?.name || "Идеи",
+    stars: 0,
+    tags: ["рукопись"],
+    color: SHEET_COLORS[0],
+    image: hwRenderCleanImage(1).toDataURL("image/jpeg", 0.75),
+    attachType: "book",
+    attachId: b.id,
+    status: "inbox",
+    updated: Date.now()
   });
-
-  canvas.addEventListener("pointermove", e => {
-    if (!hwDrawing || !hwActiveStroke) return;
-    hwActiveStroke.points.push(hwCanvasPoint(canvas, e));
-    hwRedrawCanvas();
-  });
-
-  const endStroke = () => {
-    if (!hwDrawing) return;
-    hwDrawing = false;
-    hwActiveStroke = null;
-    hwSaveState();
-  };
-  canvas.addEventListener("pointerup", endStroke);
-  canvas.addEventListener("pointercancel", endStroke);
-
-  out.addEventListener("input", () => {
-    hwUpdateStats();
-    hwSaveState();
-  });
-
-  dictEl?.addEventListener("change", () => {
-    hwDictText = dictEl.value;
-    try { localStorage.setItem(HW_DICT_STORAGE_KEY, hwDictText); } catch (e) {}
-  });
-
-  hwRedrawCanvas();
+  save();
+  toast("Сохранено в листочки");
+}
+function hwCopyText(){
+  const text = document.getElementById("hwOutputText")?.value || "";
+  if (!text) return toast("Нечего копировать");
+  navigator.clipboard?.writeText(text).then(() => toast("Скопировано в буфер"));
 }
 
-
-/* === CHARACTER RELATIONSHIP MAP & TEMPLES MODULE === */
+/* === CHARACTER RELATIONSHIP MAP MODULE === */
 const TEMPLE_OPTIONS = [
-  { id: "moon",  icon: "🌙", name: "Лунный храм",       short: "Лунный",     color: "#6b7fa8" },
-  { id: "sun",   icon: "☀️", name: "Солнечный храм",    short: "Солнечный",  color: "#d49b35" },
-  { id: "blood", icon: "🩸", name: "Храм Юцекке",       short: "Юцекке",     color: "#a8383b" },
-  { id: "leaf",  icon: "🍃", name: "Храм Деппракхан",   short: "Деппракхан", color: "#4f8a5b" },
-  { id: "",      icon: "",   name: "Вне храма (ничего)", short: "Вне храма", color: "#8f8474" }
+  { id: "", name: "Без храма", short: "—", icon: "", color: "#8b5360" },
+  { id: "sun", name: "Храм Солнца", short: "Солнце", icon: "☀", color: "#d49b35" },
+  { id: "moon", name: "Храм Луны", short: "Луна", icon: "☾", color: "#6c7fa8" },
+  { id: "void", name: "Храм Бездны", short: "Бездна", icon: "◈", color: "#6e568a" },
+  { id: "ash", name: "Храм Пепла", short: "Пепел", icon: "🔥", color: "#b55a4a" },
+  { id: "verdant", name: "Храм Рощи", short: "Роща", icon: "🌿", color: "#4f7a5a" }
 ];
-let draftLoreTemple = "";
-let relLinkingFromId = null;
-let relTempleFilter = "all";
 
-function getTempleMeta(id=""){
-  return TEMPLE_OPTIONS.find(t => t.id === id) || TEMPLE_OPTIONS[TEMPLE_OPTIONS.length - 1];
+const REL_STYLE_PRESETS = [
+  { id: "solid", name: "Сплошная", dash: "" },
+  { id: "dashed", name: "Пунктир", dash: "8 6" },
+  { id: "dotted", name: "Точки", dash: "2 6" },
+  { id: "double", name: "Двойная", dash: "double" }
+];
+
+let relLinkFromId = null;
+let relTempleFilter = "ALL";
+let draftLoreTemple = "";
+
+function getTempleMeta(templeId){
+  return TEMPLE_OPTIONS.find(t => t.id === (templeId || "")) || TEMPLE_OPTIONS[0];
 }
 
-function selectDraftTemple(id){
-  draftLoreTemple = id || "";
+function selectDraftTemple(templeId){
+  draftLoreTemple = templeId || "";
   document.querySelectorAll("#templePicker .temple-opt").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.temple === draftLoreTemple);
   });
 }
 
-function getCharInitials(name=""){
+function getInitials(name=""){
   const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return (parts[0] || "?").slice(0, 2).toUpperCase();
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
 function ensureRelPositions(b){
@@ -4940,212 +4878,124 @@ function ensureRelPositions(b){
   const chars = b.characters || [];
   const cx = 580, cy = 380;
   const radius = Math.max(190, Math.min(330, 150 + chars.length * 16));
-  let changed = false;
-  chars.forEach((ch, idx) => {
-    if (!b.relPositions[ch.id] || typeof b.relPositions[ch.id].x !== "number") {
-      const angle = (2 * Math.PI * idx) / Math.max(1, chars.length) - Math.PI / 2;
-      b.relPositions[ch.id] = {
-        x: Math.round(cx + Math.cos(angle) * radius),
-        y: Math.round(cy + Math.sin(angle) * (radius * 0.82))
-      };
-      changed = true;
-    }
+  const missingChars = chars.filter(ch => {
+    const p = b.relPositions[ch.id];
+    return !p || typeof p.x !== "number" || typeof p.y !== "number" || Number.isNaN(p.x) || Number.isNaN(p.y);
   });
-  return changed;
-}
-
-function arrangeRelMapCircle(){
-  const b = activeBook();
-  const chars = b.characters || [];
-  if (!chars.length) return;
-  b.relPositions = {};
-  const cx = 580, cy = 380;
-  const radius = Math.max(190, Math.min(330, 150 + chars.length * 16));
-  chars.forEach((ch, idx) => {
-    if (chars.length === 1) {
-      b.relPositions[ch.id] = { x: cx, y: cy };
-    } else {
-      const angle = (2 * Math.PI * idx) / chars.length - Math.PI / 2;
-      b.relPositions[ch.id] = {
-        x: Math.round(cx + Math.cos(angle) * radius),
-        y: Math.round(cy + Math.sin(angle) * (radius * 0.82))
-      };
-    }
+  if (!missingChars.length) return false;
+  missingChars.forEach((ch, idx) => {
+    const angle = (2 * Math.PI * idx) / Math.max(1, missingChars.length) - Math.PI / 2;
+    b.relPositions[ch.id] = {
+      x: missingChars.length === 1 ? cx : Math.round(cx + Math.cos(angle) * radius),
+      y: missingChars.length === 1 ? cy : Math.round(cy + Math.sin(angle) * (radius * 0.82))
+    };
   });
-  b.updated = Date.now();
-  save(); render();
-  toast("Персонажи расставлены по кругу");
-}
-
-function toggleRelLinkMode(){
-  if (relLinkingFromId) {
-    relLinkingFromId = null;
-    render();
-    return;
-  }
-  const b = activeBook();
-  if ((b.characters || []).length < 2) {
-    return toast("Добавь хотя бы двух персонажей, чтобы связать их");
-  }
-  toast("Нажми на первого персонажа, чтобы начать связь");
-  relLinkingFromId = "__picking__";
-  render();
-}
-
-function setRelTempleFilter(tId){
-  relTempleFilter = relTempleFilter === tId ? "all" : tId;
-  render();
+  return true;
 }
 
 function renderRelMap(container, b){
-  const chars = b.characters || [];
-  b.relLinks = Array.isArray(b.relLinks) ? b.relLinks : [];
+  b.characters = b.characters || [];
+  b.relLinks = b.relLinks || [];
   if (ensureRelPositions(b)) {
+    b.updated = Date.now();
+    state.updated = Date.now();
     try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch(e){}
   }
 
-  if (!chars.length) {
-    container.innerHTML = `<div class="empty">
-      <b>Пока нет персонажей</b>
-      Добавь персонажей во вкладке «Персонажи», чтобы расставить их на интерактивной доске и связать отношениями или действиями.<br><br>
-      <button class="btn sm" onclick="bookTab='characters';render();editLoreItem('characters')">＋ Добавить персонажа</button>
-    </div>`;
-    return;
-  }
-
-  const isLinking = !!relLinkingFromId;
-  const pickHint = relLinkingFromId === "__picking__"
-    ? "Выбери первого персонажа на доске"
-    : relLinkingFromId
-      ? "Теперь нажми на второго персонажа для связи"
-      : "Тяни кружки по доске · нажми «Связать», чтобы провести стрелку с действием/статусом";
+  const chars = b.characters;
+  const activeTemples = TEMPLE_OPTIONS.filter(t => t.id && chars.some(c => c.temple === t.id));
 
   container.innerHTML = `
     <div class="rel-toolbar">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <button type="button" class="btn sm ${isLinking ? "green" : ""}" onclick="toggleRelLinkMode()">
-          ${isLinking ? "✕ Отменить связь" : "⛓ Связать персонажей"}
+        <button type="button" class="btn sm" onclick="editLoreItem('characters')">＋ Персонаж</button>
+        <button type="button" class="btn secondary sm" onclick="toggleRelLinkMode()">
+          ${relLinkFromId ? "✕ Отменить связь" : "🕸 Соединить персонажей"}
         </button>
-        <button type="button" class="btn secondary sm" onclick="arrangeRelMapCircle()">◎ По кругу</button>
-        <button type="button" class="btn ghost sm" onclick="editLoreItem('characters')">＋ Персонаж</button>
+        <button type="button" class="btn ghost sm" onclick="openRelLinkModal()">＋ Подписать связь</button>
+        <button type="button" class="btn ghost sm" onclick="resetRelCircleLayout()">⭕ В круг</button>
       </div>
-      <span class="sub" style="margin:0">${pickHint}</span>
-    </div>
-
-    <div class="rel-legend" style="margin-bottom:10px">
-      <button type="button" class="rel-legend-pill ${relTempleFilter==="all"?"active":""}" onclick="setRelTempleFilter('all')">Все (${chars.length})</button>
-      ${TEMPLE_OPTIONS.map(t => {
-        const cnt = chars.filter(c => (c.temple || "") === t.id).length;
-        return `<button type="button" class="rel-legend-pill ${relTempleFilter===t.id?"active":""}" onclick="setRelTempleFilter('${t.id}')">
-          <span>${t.icon || "○"}</span><span>${esc(t.short)} (${cnt})</span>
-        </button>`;
-      }).join("")}
-    </div>
-
-    <div class="rel-canvas-wrap" id="relCanvasWrap">
-      <div class="rel-board" id="relBoard">
-        <svg class="rel-svg" id="relSvg"></svg>
-        <div class="rel-labels-layer" id="relLabelsLayer"></div>
-        ${chars.map(ch => {
-          const pos = b.relPositions[ch.id] || { x: 200, y: 200 };
-          const tm = getTempleMeta(ch.temple || "");
-          const dimmed = relTempleFilter !== "all" && (ch.temple || "") !== relTempleFilter;
-          const isSrc = relLinkingFromId === ch.id;
-          return `<div class="rel-node ${dimmed ? "dimmed" : ""} ${isSrc ? "linking-source" : ""}"
-            id="rel-node-${esc(ch.id)}" data-char-id="${esc(ch.id)}"
-            style="left:${pos.x}px;top:${pos.y}px;--temple-color:${tm.color}">
-            <div class="rel-avatar-wrap">
-              ${ch.image
-                ? `<img class="rel-avatar-img" src="${ch.image}" alt="${esc(ch.name)}">`
-                : `<div class="rel-avatar-initials">${esc(getCharInitials(ch.name))}</div>`
-              }
-              ${tm.icon ? `<span class="rel-temple-badge" title="${esc(tm.name)}">${tm.icon}</span>` : ""}
-            </div>
-            <div class="rel-name-pill" title="${esc(ch.name)}">${esc(ch.name)}</div>
-          </div>`;
-        }).join("")}
+      <div class="rel-legend">
+        <button type="button" class="rel-legend-pill ${relTempleFilter==="ALL"?"active":""}" onclick="setRelTempleFilter('ALL')">Все (${chars.length})</button>
+        ${activeTemples.map(t => `
+          <button type="button" class="rel-legend-pill ${relTempleFilter===t.id?"active":""}" onclick="setRelTempleFilter('${t.id}')">
+            <span>${t.icon}</span><span>${esc(t.short)}</span>
+          </button>
+        `).join("")}
       </div>
     </div>
+
+    <div class="sub" style="margin-bottom:10px">
+      ${relLinkFromId
+        ? "Выбери второго персонажа, чтобы создать или отредактировать связь между ними."
+        : "Тяни персонажей по доске · клик по линии или подписи открывает редактирование связи · клик по персонажу в режиме связи соединяет их."}
+    </div>
+
+    ${chars.length
+      ? `<div class="rel-canvas-wrap" id="relCanvasWrap">
+          <div class="rel-board" id="relBoard">
+            <svg class="rel-svg-under" id="relSvgUnder"></svg>
+            <svg class="rel-svg" id="relSvg"></svg>
+            <div class="rel-labels-layer" id="relLabelsLayer"></div>
+            ${chars.map(ch => {
+              const pos = b.relPositions[ch.id] || { x: 580, y: 380 };
+              const temple = getTempleMeta(ch.temple);
+              const isSrc = relLinkFromId === ch.id;
+              const isDimmed = relTempleFilter !== "ALL" && (ch.temple || "") !== relTempleFilter;
+              return `<div class="rel-node ${isSrc?"linking-source":""} ${isDimmed?"dimmed":""}" data-char-id="${ch.id}" style="left:${pos.x}px;top:${pos.y}px;--temple-color:${temple.color}">
+                <div class="rel-avatar-wrap" title="${esc(ch.name)}${temple.id ? " · " + temple.name : ""}">
+                  ${ch.image
+                    ? `<img class="rel-avatar-img" src="${ch.image}" alt="${esc(ch.name)}">`
+                    : `<div class="rel-avatar-initials">${esc(getInitials(ch.name))}</div>`
+                  }
+                  ${temple.id ? `<div class="rel-temple-badge" title="${esc(temple.name)}">${temple.icon}</div>` : ""}
+                </div>
+                <div class="rel-name-pill">${esc(ch.name)}</div>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>`
+      : `<div class="empty"><b>Персонажей пока нет</b>Добавь персонажей в вкладке «Персонажи», чтобы построить карту их связей.</div>`
+    }
   `;
 
-  drawRelEdges(b);
-  attachRelDragHandlers(b);
+  if (chars.length) {
+    attachRelDragHandlers(b);
+    requestAnimationFrame(() => drawRelEdges(b));
+  }
 }
 
-function drawRelEdges(b){
-  const board = document.getElementById("relBoard");
-  const svg = document.getElementById("relSvg");
-  const labelsLayer = document.getElementById("relLabelsLayer");
-  if (!board || !svg || !labelsLayer) return;
+function setRelTempleFilter(filterId){
+  relTempleFilter = filterId;
+  render();
+}
 
-  const w = board.scrollWidth || 1200;
-  const h = board.scrollHeight || 820;
-  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-  svg.style.width = w + "px";
-  svg.style.height = h + "px";
+function toggleRelLinkMode(){
+  relLinkFromId = relLinkFromId ? null : (activeBook().characters?.[0]?.id || null);
+  if (!relLinkFromId) render();
+  else toast("Нажми на первого персонажа, затем на второго");
+}
 
-  const posMap = b.relPositions || {};
-  const validIds = new Set((b.characters || []).map(c => c.id));
-  const links = (b.relLinks || []).filter(l => validIds.has(l.from) && validIds.has(l.to));
-
-  // Count parallel edges between same unordered pair to offset curves neatly
-  const pairCount = new Map();
-  const pairSeen = new Map();
-  for (const l of links) {
-    const key = [l.from, l.to].sort().join("|");
-    pairCount.set(key, (pairCount.get(key) || 0) + 1);
-  }
-
-  let svgHtml = `<defs>
-    <marker id="relArrowEnd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
-    </marker>
-    <marker id="relArrowStart" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
-    </marker>
-  </defs>`;
-  let labelsHtml = "";
-
-  const R = 42; // avatar radius padding so arrow ends touch circle edge cleanly
-
-  for (const l of links) {
-    const p1 = posMap[l.from];
-    const p2 = posMap[l.to];
-    if (!p1 || !p2) continue;
-    const dx = p2.x - p1.x;
-    const dy = p2.y - p1.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const ux = dx / dist, uy = dy / dist;
-
-    const sx = p1.x + ux * R;
-    const sy = p1.y + uy * R;
-    const ex = p2.x - ux * R;
-    const ey = p2.y - uy * R;
-
-    const key = [l.from, l.to].sort().join("|");
-    const total = pairCount.get(key) || 1;
-    const idx = pairSeen.get(key) || 0;
-    pairSeen.set(key, idx + 1);
-
-    const curveOffset = total === 1 ? 0 : (idx - (total - 1) / 2) * 38;
-    const nx = -uy, ny = ux;
-    const cx = (sx + ex) / 2 + nx * curveOffset;
-    const cy = (sy + ey) / 2 + ny * curveOffset;
-
-    const markerEnd = (l.dir === "to" || l.dir === "both") ? `marker-end="url(#relArrowEnd)"` : "";
-    const markerStart = (l.dir === "both") ? `marker-start="url(#relArrowStart)"` : "";
-
-    const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-    svgHtml += `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" opacity="0.82" ${markerStart} ${markerEnd}/>`;
-    svgHtml += `<path class="rel-edge-hit" d="${d}" fill="none" stroke="transparent" stroke-width="14" onclick="openRelLinkModal('${esc(l.id)}')"/>`;
-
-    const lx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
-    const ly = 0.25 * sy + 0.5 * cy + 0.25 * ey;
-    labelsHtml += `<div class="rel-edge-label" style="left:${lx.toFixed(1)}px;top:${ly.toFixed(1)}px" title="Нажми, чтобы изменить или удалить" onclick="openRelLinkModal('${esc(l.id)}')">${esc(l.label || "связь")}</div>`;
-  }
-
-  svg.innerHTML = svgHtml;
-  labelsLayer.innerHTML = labelsHtml;
+function resetRelCircleLayout(){
+  const b = activeBook();
+  const chars = b.characters || [];
+  if (!chars.length) return;
+  if (!confirm("Расставить всех персонажей по кругу?")) return;
+  const cx = 580, cy = 380;
+  const radius = Math.max(190, Math.min(330, 150 + chars.length * 16));
+  const now = Date.now();
+  b.relPositions = {};
+  chars.forEach((ch, idx) => {
+    const angle = (2 * Math.PI * idx) / Math.max(1, chars.length) - Math.PI / 2;
+    b.relPositions[ch.id] = {
+      x: Math.round(cx + Math.cos(angle) * radius),
+      y: Math.round(cy + Math.sin(angle) * (radius * 0.82)),
+      updated: now
+    };
+  });
+  b.updated = now;
+  save();
+  render();
 }
 
 function attachRelDragHandlers(b){
@@ -5156,26 +5006,27 @@ function attachRelDragHandlers(b){
     nodeEl.addEventListener("pointerdown", e => {
       if (e.button !== undefined && e.button !== 0) return;
       const charId = nodeEl.dataset.charId;
+      const pos = b.relPositions[charId] || { x: 580, y: 380 };
       const startX = e.clientX;
       const startY = e.clientY;
-      const origX = b.relPositions[charId]?.x ?? 200;
-      const origY = b.relPositions[charId]?.y ?? 200;
+      const origX = pos.x;
+      const origY = pos.y;
       let moved = false;
 
       nodeEl.setPointerCapture(e.pointerId);
       nodeEl.classList.add("dragging");
 
-      const onMove = mv => {
-        const dx = mv.clientX - startX;
-        const dy = mv.clientY - startY;
+      const onMove = moveEv => {
+        const dx = moveEv.clientX - startX;
+        const dy = moveEv.clientY - startY;
         if (!moved && Math.hypot(dx, dy) > 5) moved = true;
         if (!moved) return;
 
-        const nx = Math.max(60, Math.min(1140, Math.round(origX + dx)));
-        const ny = Math.max(60, Math.min(760, Math.round(origY + dy)));
+        const nx = Math.max(64, Math.min(board.clientWidth - 64, origX + dx));
+        const ny = Math.max(64, Math.min(board.clientHeight - 64, origY + dy));
         nodeEl.style.left = nx + "px";
         nodeEl.style.top = ny + "px";
-        b.relPositions[charId] = { x: nx, y: ny };
+        b.relPositions[charId] = { x: nx, y: ny, updated: Date.now() };
         drawRelEdges(b);
       };
 
@@ -5189,7 +5040,15 @@ function attachRelDragHandlers(b){
           handleRelNodeClick(charId);
           return;
         }
-        b.updated = Date.now();
+        const now = Date.now();
+        b.relPositions[charId] = {
+          ...(b.relPositions[charId] || {}),
+          x: origX + Math.round((parseFloat(nodeEl.style.left) || origX) - origX),
+          y: origY + Math.round((parseFloat(nodeEl.style.top) || origY) - origY),
+          updated: now
+        };
+        b.updated = now;
+        state.updated = now;
         save();
       };
 
@@ -5201,100 +5060,215 @@ function attachRelDragHandlers(b){
 }
 
 function handleRelNodeClick(charId){
-  if (relLinkingFromId === "__picking__") {
-    relLinkingFromId = charId;
+  if (!relLinkFromId) {
+    relLinkFromId = charId;
+    render();
+    toast("Выбери второго персонажа для связи");
+    return;
+  }
+  if (relLinkFromId === charId) {
+    relLinkFromId = null;
     render();
     return;
   }
-  if (relLinkingFromId) {
-    if (relLinkingFromId === charId) {
-      relLinkingFromId = null;
-      render();
-      return;
+  const fromId = relLinkFromId;
+  relLinkFromId = null;
+  const b = activeBook();
+  const existing = (b.relLinks || []).find(l =>
+    (l.from === fromId && l.to === charId) || (l.from === charId && l.to === fromId)
+  );
+  openRelLinkModal(existing ? existing.id : null, fromId, charId);
+}
+
+const REL_AUTO_COLORS = ["#8b5360","#2e7d6b","#2c6294","#c47d1e","#764894","#c0483e","#427d47","#1f7a8c","#a14d76","#7a6635"];
+
+function getLinkColor(lnk, idx=0){
+  if (lnk && lnk.color) return lnk.color;
+  const seed = String(lnk?.id || idx);
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+  return REL_AUTO_COLORS[Math.abs(hash) % REL_AUTO_COLORS.length];
+}
+
+function pointOnQuad(p0, p1, p2, t){
+  const mt = 1 - t;
+  return {
+    x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
+    y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y
+  };
+}
+
+function drawRelEdges(b){
+  const svgUnder = document.getElementById("relSvgUnder");
+  const svgTop = document.getElementById("relSvg");
+  const labelsLayer = document.getElementById("relLabelsLayer");
+  if (!svgTop || !labelsLayer) return;
+
+  const links = b.relLinks || [];
+  const charMap = new Map((b.characters || []).map(c => [c.id, c]));
+  let underHtml = "";
+  let topDefs = `<defs>`;
+  let topHtml = "";
+  let labelsHtml = "";
+
+  const AVATAR_R = 44;
+
+  links.forEach((lnk, idx) => {
+    const p1 = b.relPositions?.[lnk.from];
+    const p2 = b.relPositions?.[lnk.to];
+    if (!p1 || !p2) return;
+
+    const c1 = charMap.get(lnk.from);
+    const c2 = charMap.get(lnk.to);
+    const dimmed = relTempleFilter !== "ALL" &&
+      ((c1?.temple || "") !== relTempleFilter && (c2?.temple || "") !== relTempleFilter);
+
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const nx = -dy / dist;
+    const ny = dx / dist;
+
+    const pairKey = [lnk.from, lnk.to].sort().join("::");
+    const samePair = links.filter(x => [x.from, x.to].sort().join("::") === pairKey);
+    const pairIdx = samePair.findIndex(x => x.id === lnk.id);
+    const curveOffset = samePair.length > 1 ? (pairIdx - (samePair.length - 1) / 2) * 38 : 0;
+
+    const ctrl = { x: (p1.x + p2.x) / 2 + nx * curveOffset, y: (p1.y + p2.y) / 2 + ny * curveOffset };
+    const dFull = `M ${p1.x} ${p1.y} Q ${ctrl.x} ${ctrl.y} ${p2.x} ${p2.y}`;
+
+    const color = getLinkColor(lnk, idx);
+    const style = lnk.style || "solid";
+    const opacity = dimmed ? "0.2" : "0.94";
+    const markerId = `relArr-${lnk.id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+    topDefs += `<marker id="${markerId}" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 11.5 6 L 0 10.5 z" fill="${color}"/>
+    </marker>`;
+
+    if (style === "double") {
+      const dA = `M ${p1.x + nx * 3} ${p1.y + ny * 3} Q ${ctrl.x + nx * 3} ${ctrl.y + ny * 3} ${p2.x + nx * 3} ${p2.y + ny * 3}`;
+      const dB = `M ${p1.x - nx * 3} ${p1.y - ny * 3} Q ${ctrl.x - nx * 3} ${ctrl.y - ny * 3} ${p2.x - nx * 3} ${p2.y - ny * 3}`;
+      underHtml += `<path d="${dA}" fill="none" stroke="${color}" stroke-width="2.1" opacity="${opacity}"/>`;
+      underHtml += `<path d="${dB}" fill="none" stroke="${color}" stroke-width="2.1" opacity="${opacity}"/>`;
+    } else {
+      const preset = REL_STYLE_PRESETS.find(s => s.id === style) || REL_STYLE_PRESETS[0];
+      const dashAttr = preset.dash ? `stroke-dasharray="${preset.dash}"` : "";
+      underHtml += `<path d="${dFull}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" ${dashAttr} opacity="${opacity}"/>`;
     }
-    const fromId = relLinkingFromId;
-    relLinkingFromId = null;
-    openRelLinkModal(null, fromId, charId);
-    return;
-  }
-  editLoreItem("characters", charId);
+
+    const tStart = Math.max(0.55, Math.min(0.92, 1 - (AVATAR_R + 14) / dist));
+    const pTipStart = pointOnQuad(p1, ctrl, p2, tStart);
+    const ux = (p2.x - ctrl.x) / (Math.hypot(p2.x - ctrl.x, p2.y - ctrl.y) || 1);
+    const uy = (p2.y - ctrl.y) / (Math.hypot(p2.x - ctrl.x, p2.y - ctrl.y) || 1);
+    const rimX = p2.x - ux * AVATAR_R;
+    const rimY = p2.y - uy * AVATAR_R;
+
+    topHtml += `<line x1="${pTipStart.x}" y1="${pTipStart.y}" x2="${rimX}" y2="${rimY}" stroke="${color}" stroke-width="3" stroke-linecap="round" marker-end="url(#${markerId})" opacity="${opacity}"/>`;
+    topHtml += `<path d="${dFull}" class="rel-edge-hit" fill="none" stroke="transparent" stroke-width="16" onclick="openRelLinkModal('${lnk.id}')"/>`;
+
+    const mx = ctrl.x;
+    const my = ctrl.y;
+    const labelText = lnk.label || "связь";
+    labelsHtml += `<div class="rel-edge-label" style="left:${mx}px;top:${my}px;border-color:${color};opacity:${dimmed?".25":"1"}" onclick="openRelLinkModal('${lnk.id}')" title="${esc(labelText)}">${esc(labelText)}</div>`;
+  });
+
+  topDefs += `</defs>`;
+  if (svgUnder) svgUnder.innerHTML = underHtml;
+  svgTop.innerHTML = topDefs + topHtml;
+  labelsLayer.innerHTML = labelsHtml;
 }
 
 function openRelLinkModal(linkId=null, presetFrom="", presetTo=""){
   const b = activeBook();
   const chars = b.characters || [];
-  b.relLinks = b.relLinks || [];
-  const existing = linkId ? b.relLinks.find(l => l.id === linkId) : null;
-  const fromId = existing ? existing.from : presetFrom;
-  const toId = existing ? existing.to : presetTo;
-  const label = existing ? (existing.label || "") : "";
-  const dir = existing ? (existing.dir || "to") : "to";
+  if (chars.length < 2) return toast("Нужно минимум 2 персонажа");
+
+  const lnk = linkId ? (b.relLinks || []).find(l => l.id === linkId) : {
+    from: presetFrom || chars[0].id,
+    to: presetTo || chars[1].id,
+    label: "",
+    style: "solid",
+    color: REL_AUTO_COLORS[(b.relLinks || []).length % REL_AUTO_COLORS.length],
+    note: ""
+  };
+  if (!lnk) return;
+
+  const palette = REL_AUTO_COLORS;
 
   openModal(`
     <button class="close" onclick="closeModal()">×</button>
-    <h2>${existing ? "Связь между персонажами" : "Новая связь"}</h2>
+    <h2>${linkId ? "Связь персонажей" : "Новая связь"}</h2>
     <div class="row">
       <div>
-        <label>От кого</label>
-        <select id="relFrom">${chars.map(c => `<option value="${c.id}" ${c.id===fromId?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
+        <label>От персонажа</label>
+        <select id="relFrom">${chars.map(c => `<option value="${c.id}" ${lnk.from===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
       </div>
       <div>
-        <label>К кому</label>
-        <select id="relTo">${chars.map(c => `<option value="${c.id}" ${c.id===toId?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
+        <label>К персонажу</label>
+        <select id="relTo">${chars.map(c => `<option value="${c.id}" ${lnk.to===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
       </div>
     </div>
-    <label>Действие или статус отношений</label>
-    <input id="relLabel" value="${esc(label)}" placeholder="Например: Друзья, Враг, Под защитой, Предал, Супруги…">
-    <div class="voice-bar" style="margin-top:8px">
-      ${["Друзья","Враг","Семья","Супруги","Наставник","Под защитой","Доверие","Враждебность","Предательство"].map(p =>
-        `<button type="button" class="rel-legend-pill" onclick="document.getElementById('relLabel').value='${p}'">${p}</button>`
-      ).join("")}
+    <label>Подпись связи</label>
+    <input id="relLabel" value="${esc(lnk.label||"")}" placeholder="Например: тайный союзник, наставник, кровный долг">
+    <div class="row">
+      <div>
+        <label>Вид линии</label>
+        <select id="relStyle">${REL_STYLE_PRESETS.map(s => `<option value="${s.id}" ${lnk.style===s.id?"selected":""}>${s.name}</option>`).join("")}</select>
+      </div>
+      <div>
+        <label>Цвет линии</label>
+        <div class="colorline" id="relColorLine">${palette.map(col => `<button type="button" class="swatch ${(lnk.color||"#8b5360")===col?"selected":""}" data-col="${col}" style="background:${col}" onclick="pickRelColor('${col}')"></button>`).join("")}</div>
+      </div>
     </div>
-    <label>Направление линии</label>
-    <select id="relDir">
-      <option value="to" ${dir==="to"?"selected":""}>→ Стрелка от первого ко второму</option>
-      <option value="both" ${dir==="both"?"selected":""}>↔ Взаимная связь (две стрелки)</option>
-      <option value="none" ${dir==="none"?"selected":""}>— Просто линия (без стрелок)</option>
-    </select>
+    <label>Заметка о связи</label>
+    <textarea id="relNote" placeholder="Контекст, секреты, динамика…">${esc(lnk.note||"")}</textarea>
     <div class="form-actions">
-      ${existing ? `<button type="button" class="btn danger" onclick="deleteRelLink('${existing.id}')">Удалить связь</button>` : ""}
-      <button type="button" class="btn secondary" onclick="closeModal()">Отмена</button>
-      <button type="button" class="btn" onclick="saveRelLink('${existing ? existing.id : ""}')">Сохранить</button>
+      ${linkId ? `<button class="btn danger" onclick="deleteRelLink('${linkId}')">Удалить связь</button>` : ""}
+      <button class="btn secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn" onclick="saveRelLink('${linkId||""}')">Сохранить</button>
     </div>
   `);
-  setTimeout(() => document.getElementById("relLabel")?.focus(), 40);
 }
 
-function saveRelLink(linkId=""){
+function pickRelColor(col){
+  document.querySelectorAll("#relColorLine .swatch").forEach(btn => {
+    btn.classList.toggle("selected", btn.dataset.col === col);
+  });
+}
+
+function saveRelLink(linkId){
   const b = activeBook();
+  const from = document.getElementById("relFrom").value;
+  const to = document.getElementById("relTo").value;
+  if (from === to) return toast("Выбери двух разных персонажей");
+  const label = document.getElementById("relLabel").value.trim() || "связь";
+  const style = document.getElementById("relStyle").value;
+  const color = document.querySelector("#relColorLine .swatch.selected")?.dataset.col || "#8b5360";
+  const note = document.getElementById("relNote").value;
+
   b.relLinks = b.relLinks || [];
-  const from = document.getElementById("relFrom")?.value;
-  const to = document.getElementById("relTo")?.value;
-  const label = (document.getElementById("relLabel")?.value || "").trim() || "связь";
-  const dir = document.getElementById("relDir")?.value || "to";
-
-  if (!from || !to || from === to) {
-    return toast("Выбери двух разных персонажей");
-  }
-
   if (linkId) {
     const found = b.relLinks.find(l => l.id === linkId);
-    if (found) Object.assign(found, { from, to, label, dir, updated: Date.now() });
+    if (found) Object.assign(found, { from, to, label, style, color, note, updated: Date.now() });
   } else {
-    b.relLinks.push({ id: "rl-" + uid(), from, to, label, dir, updated: Date.now() });
+    b.relLinks.push({ id: "rl-" + uid(), from, to, label, style, color, note, updated: Date.now() });
   }
   b.updated = Date.now();
-  save(); closeModal(); render();
-  toast(linkId ? "Связь обновлена" : "Связь добавлена");
+  save();
+  closeModal();
+  render();
+  toast("Связь сохранена");
 }
 
 function deleteRelLink(linkId){
+  if (!confirm("Удалить эту связь?")) return;
   const b = activeBook();
   b.relLinks = (b.relLinks || []).filter(l => l.id !== linkId);
-  state.deletedIds = state.deletedIds || {};
-  state.deletedIds[linkId] = Date.now();
   b.updated = Date.now();
-  save(); closeModal(); render();
+  save();
+  closeModal();
+  render();
   toast("Связь удалена");
 }
 
