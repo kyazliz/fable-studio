@@ -582,10 +582,79 @@ body.chrome-collapsed .hw-result-panel{top:16px}
   border:1px solid var(--line);border-radius:9px;padding:8px 10px
 }
 textarea#hwOutputText{
-  width:100%;min-height:420px;resize:vertical;border:1px solid var(--line);border-radius:10px;
+  width:100%;min-height:360px;resize:vertical;border:1px solid var(--line);border-radius:10px;
   background:var(--surface);color:var(--ink);padding:14px 16px;font:16px/1.65 Georgia,serif
 }
 .hw-result-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+.hw-subpanel{
+  border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);
+  padding:10px 12px;display:flex;flex-direction:column;gap:8px
+}
+.hw-subpanel-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hw-subpanel-head strong{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.hw-ocr-preview-img{
+  width:100%;max-height:240px;object-fit:contain;border-radius:8px;
+  border:1px solid var(--line);background:#ffffff
+}
+.hw-dict-box{
+  width:100%;min-height:110px;resize:vertical;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface);color:var(--ink);padding:9px 11px;font:13px/1.5 "Courier New",monospace
+}
+.hw-dict-hint{font-size:11px;color:var(--muted);line-height:1.45}
+
+/* === BOOK & CHAPTER SEARCH === */
+.chapter-search-bar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  background:var(--paper);border:1px solid var(--line);border-radius:12px;
+  padding:6px 10px;margin-bottom:10px
+}
+.chapter-search-bar input{
+  flex:1;min-width:160px;padding:6px 10px;font-size:13px;border-radius:8px;
+  background:var(--surface);border:1px solid var(--line);color:var(--ink)
+}
+.chapter-search-count{
+  font-size:12px;color:var(--muted);min-width:52px;text-align:center;
+  font-variant-numeric:tabular-nums
+}
+.book-search-box{
+  display:flex;flex-direction:column;gap:7px
+}
+.book-search-row{
+  display:flex;gap:5px;align-items:center
+}
+.book-search-row input{
+  padding:7px 9px;font-size:12px;border-radius:8px
+}
+.book-search-results{
+  display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto
+}
+.book-search-hit{
+  background:var(--surface);border:1px solid var(--line);border-radius:9px;
+  padding:7px 9px;cursor:pointer;transition:border-color .14s,background .14s
+}
+.book-search-hit:hover{
+  border-color:var(--accent);background:var(--surface-soft)
+}
+.book-search-hit-head{
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  font:600 12px/1.2 Georgia,serif;color:var(--ink);margin-bottom:3px
+}
+.book-search-hit-num{
+  font:600 10px/1 system-ui;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);
+  padding:2px 6px;border-radius:99px;flex-shrink:0
+}
+.book-search-snippet{
+  font:11.5px/1.4 system-ui;color:var(--muted);overflow-wrap:anywhere
+}
+.book-search-snippet mark{
+  background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--ink);
+  border-radius:3px;padding:0 2px;font-weight:600
+}
+.book-search-empty{
+  font-size:11.5px;color:var(--muted);padding:4px 2px
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -1945,6 +2014,17 @@ function renderWritingStudio(root){
         </div>
 
         <div class="side-block">
+          <div class="side-title"><span>Поиск по всей книге</span></div>
+          <div class="book-search-box">
+            <div class="book-search-row">
+              <input id="bookSearchInput" type="search" value="${esc(bookSearchQuery)}" placeholder="Найти слово или фразу…" oninput="onBookSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();runBookSearch();}">
+              ${bookSearchQuery ? `<button type="button" class="btn ghost sm" style="padding:5px 8px" onclick="clearBookSearch()" title="Очистить">✕</button>` : ""}
+            </div>
+            <div class="book-search-results" id="bookSearchResults">${renderBookSearchResultsHtml(b, bookSearchQuery)}</div>
+          </div>
+        </div>
+
+        <div class="side-block">
           <div class="side-title">
             <span>Заметки к книге (${bookNotes.length})</span>
             <button type="button" class="btn secondary sm" style="padding:3px 8px;font-size:11px" onclick="editNote(null,'book','${b.id}')">＋</button>
@@ -2436,6 +2516,14 @@ function renderTypewriter(container, b){
       <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="clearEditorFormatting()" title="Сбросить оформление">Tx</button>
     </div>
 
+    <div class="chapter-search-bar" id="chapterSearchBar" aria-label="Поиск в открытой главе">
+      <input id="chapterSearchInput" type="search" value="${esc(chapterSearchQuery)}" placeholder="Поиск в открытой главе… (Ctrl+F)" oninput="onChapterSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();stepChapterSearch(event.shiftKey?-1:1);} else if(event.key==='Escape'){clearChapterSearch();}">
+      <span class="chapter-search-count" id="chapterSearchCount">0 / 0</span>
+      <button type="button" class="btn ghost sm" onmousedown="event.preventDefault()" onclick="stepChapterSearch(-1)" title="Предыдущее совпадение (Shift+Enter)">↑</button>
+      <button type="button" class="btn ghost sm" onmousedown="event.preventDefault()" onclick="stepChapterSearch(1)" title="Следующее совпадение (Enter)">↓</button>
+      <button type="button" class="btn ghost sm" onmousedown="event.preventDefault()" onclick="clearChapterSearch()" title="Сбросить поиск">✕</button>
+    </div>
+
     <div class="machine-assembly ${focusOn ? "lit" : ""}" id="machineAssembly">
       <div class="paper-sheet">
         <div class="machine-beam"></div>
@@ -2697,6 +2785,12 @@ function renderTypewriter(container, b){
       if (k === "b") { e.preventDefault(); applyFormatCmd("bold"); return; }
       if (k === "i") { e.preventDefault(); applyFormatCmd("italic"); return; }
       if (k === "u") { e.preventDefault(); applyFormatCmd("underline"); return; }
+      if (k === "f") {
+        e.preventDefault();
+        const inp = document.getElementById("chapterSearchInput");
+        if (inp) { inp.focus(); inp.select(); }
+        return;
+      }
     }
     if ((!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) || e.key === "Enter" || e.key === "Backspace") {
       playKeySound();
@@ -3851,8 +3945,251 @@ render();
 updateSyncUI();
 syncNow(false);
 
+/* === BOOK & CHAPTER SEARCH MODULE === */
+let bookSearchQuery = "";
+let chapterSearchQuery = "";
+let chapterSearchIndex = -1;
+let pendingChapterJump = null;
+
+function collectTextNodes(rootEl){
+  const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let fullText = "";
+  let node;
+  while ((node = walker.nextNode())) {
+    const val = node.nodeValue || "";
+    if (!val.length) continue;
+    nodes.push({ node, start: fullText.length, end: fullText.length + val.length });
+    fullText += val;
+  }
+  return { nodes, fullText };
+}
+
+function findAllMatchOffsets(haystack, needle){
+  const q = String(needle || "").trim().toLowerCase();
+  if (!q) return [];
+  const src = String(haystack || "").toLowerCase();
+  const offsets = [];
+  let from = 0;
+  while (from <= src.length - q.length) {
+    const idx = src.indexOf(q, from);
+    if (idx < 0) break;
+    offsets.push(idx);
+    from = idx + Math.max(1, q.length);
+  }
+  return offsets;
+}
+
+function selectTextOffsetInEditor(editor, startOffset, length){
+  if (!editor || startOffset < 0 || length <= 0) return false;
+  const { nodes } = collectTextNodes(editor);
+  const endOffset = startOffset + length;
+  const range = document.createRange();
+  let setStart = false;
+
+  for (const item of nodes) {
+    if (item.end <= startOffset) continue;
+    if (item.start >= endOffset) break;
+    if (!setStart) {
+      range.setStart(item.node, Math.max(0, startOffset - item.start));
+      setStart = true;
+    }
+    range.setEnd(item.node, Math.min(item.node.nodeValue.length, endOffset - item.start));
+  }
+  if (!setStart) return false;
+
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+
+  const rect = range.getBoundingClientRect();
+  const editorRect = editor.getBoundingClientRect();
+  const targetTop = editor.scrollTop + (rect.top - editorRect.top) - editor.clientHeight * 0.35;
+  editor.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+  return true;
+}
+
+function updateChapterSearchCountUI(currentIdx, total){
+  const el = document.getElementById("chapterSearchCount");
+  if (!el) return;
+  el.textContent = total ? `${currentIdx + 1} / ${total}` : "0 / 0";
+}
+
+function onChapterSearchInput(val){
+  chapterSearchQuery = val;
+  chapterSearchIndex = -1;
+  const q = (val || "").trim();
+  const editor = document.getElementById("twText");
+  if (!editor || !q) {
+    updateChapterSearchCountUI(-1, 0);
+    return;
+  }
+  const { fullText } = collectTextNodes(editor);
+  const offsets = findAllMatchOffsets(fullText, q);
+  if (!offsets.length) {
+    updateChapterSearchCountUI(-1, 0);
+    return;
+  }
+  chapterSearchIndex = 0;
+  updateChapterSearchCountUI(0, offsets.length);
+  selectTextOffsetInEditor(editor, offsets[0], q.length);
+}
+
+function stepChapterSearch(dir=1){
+  const editor = document.getElementById("twText");
+  const q = (document.getElementById("chapterSearchInput")?.value ?? chapterSearchQuery).trim();
+  chapterSearchQuery = q;
+  if (!editor || !q) {
+    updateChapterSearchCountUI(-1, 0);
+    return;
+  }
+  const { fullText } = collectTextNodes(editor);
+  const offsets = findAllMatchOffsets(fullText, q);
+  if (!offsets.length) {
+    updateChapterSearchCountUI(-1, 0);
+    toast("В открытой главе ничего не найдено");
+    return;
+  }
+  if (chapterSearchIndex < 0 || chapterSearchIndex >= offsets.length) {
+    chapterSearchIndex = dir >= 0 ? 0 : offsets.length - 1;
+  } else {
+    chapterSearchIndex = (chapterSearchIndex + dir + offsets.length) % offsets.length;
+  }
+  updateChapterSearchCountUI(chapterSearchIndex, offsets.length);
+  selectTextOffsetInEditor(editor, offsets[chapterSearchIndex], q.length);
+}
+
+function clearChapterSearch(){
+  chapterSearchQuery = "";
+  chapterSearchIndex = -1;
+  const inp = document.getElementById("chapterSearchInput");
+  if (inp) inp.value = "";
+  updateChapterSearchCountUI(-1, 0);
+}
+
+function highlightSnippetHtml(text, idx, len){
+  const pad = 42;
+  const start = Math.max(0, idx - pad);
+  const end = Math.min(text.length, idx + len + pad);
+  const prefix = start > 0 ? "…" : "";
+  const suffix = end < text.length ? "…" : "";
+  const before = esc(text.slice(start, idx));
+  const match = esc(text.slice(idx, idx + len));
+  const after = esc(text.slice(idx + len, end));
+  return `${prefix}${before}<mark>${match}</mark>${after}${suffix}`;
+}
+
+function renderBookSearchResultsHtml(b, rawQuery){
+  const q = String(rawQuery || "").trim();
+  if (!q) {
+    return `<div class="book-search-empty">Введи слово или фразу для поиска по всем главам.</div>`;
+  }
+  if (!b || !Array.isArray(b.chapters)) return "";
+
+  const hits = [];
+  for (let ci = 0; ci < b.chapters.length; ci++) {
+    const ch = b.chapters[ci];
+    const plain = isHtmlString(ch.text || "") ? editorHtmlToPlainText(ch.text || "") : String(ch.text || "");
+    const offsets = findAllMatchOffsets(plain, q);
+    if (!offsets.length) continue;
+    const chTitle = ch.title || `Глава ${ci + 1}`;
+    offsets.forEach((off, matchIdx) => {
+      if (hits.length >= 60) return;
+      hits.push({
+        chapterId: ch.id,
+        chapterNum: ci + 1,
+        chapterTitle: chTitle,
+        matchIdx,
+        totalInChapter: offsets.length,
+        snippetHtml: highlightSnippetHtml(plain, off, q.length)
+      });
+    });
+  }
+
+  if (!hits.length) {
+    return `<div class="book-search-empty">По запросу «${esc(q)}» совпадений нет.</div>`;
+  }
+
+  return hits.map(h => `
+    <div class="book-search-hit" onclick="jumpToBookSearchHit('${esc(h.chapterId)}', ${h.matchIdx})">
+      <div class="book-search-hit-head">
+        <span>${h.chapterNum}. ${esc(h.chapterTitle)}</span>
+        <span class="book-search-hit-num">#${h.matchIdx + 1}/${h.totalInChapter}</span>
+      </div>
+      <div class="book-search-snippet">${h.snippetHtml}</div>
+    </div>
+  `).join("");
+}
+
+function runBookSearch(){
+  const box = document.getElementById("bookSearchResults");
+  if (!box) return;
+  box.innerHTML = renderBookSearchResultsHtml(activeBook(), bookSearchQuery);
+}
+
+function onBookSearchInput(val){
+  bookSearchQuery = val;
+  runBookSearch();
+}
+
+function clearBookSearch(){
+  bookSearchQuery = "";
+  const inp = document.getElementById("bookSearchInput");
+  if (inp) inp.value = "";
+  runBookSearch();
+}
+
+function jumpToBookSearchHit(chapterId, matchIdx){
+  const q = String(bookSearchQuery || "").trim();
+  if (!q) return;
+  const b = activeBook();
+  if (!b) return;
+  chapterSearchQuery = q;
+  chapterSearchIndex = matchIdx;
+  pendingChapterJump = { chapterId, query: q, matchIdx };
+
+  if (b.activeChapterId !== chapterId) {
+    selectChapter(chapterId);
+    setTimeout(applyPendingChapterJump, 60);
+  } else {
+    applyPendingChapterJump();
+  }
+}
+
+function applyPendingChapterJump(){
+  if (!pendingChapterJump) return;
+  const { chapterId, query, matchIdx } = pendingChapterJump;
+  const editor = document.getElementById("twText");
+  const inp = document.getElementById("chapterSearchInput");
+  if (!editor || editor.dataset.chapterId !== chapterId) return;
+  if (inp) inp.value = query;
+  const { fullText } = collectTextNodes(editor);
+  const offsets = findAllMatchOffsets(fullText, query);
+  if (!offsets.length) {
+    updateChapterSearchCountUI(-1, 0);
+    pendingChapterJump = null;
+    return;
+  }
+  const safeIdx = Math.max(0, Math.min(offsets.length - 1, matchIdx));
+  chapterSearchIndex = safeIdx;
+  updateChapterSearchCountUI(safeIdx, offsets.length);
+  selectTextOffsetInEditor(editor, offsets[safeIdx], query.length);
+  pendingChapterJump = null;
+}
+
+
 /* === HANDWRITING A4 -> TEXT MODULE === */
 const HW_STORAGE_KEY = "fable-handwriting-a4-v1";
+const HW_DICT_STORAGE_KEY = "fable-handwriting-dict-v1";
+const HW_DEFAULT_DICT = [
+  "# Словарь автозамен под твой почерк (формат: ошибка => исправление)",
+  "# Строки с # игнорируются. Применяется к распознанному тексту и по кнопке «Применить словарь».",
+  "З => 3",
+  "О => 0",
+  "т/п => т",
+  "—  — => —"
+].join("\n");
+
 let hwState = {
   ruled: true,
   pageIndex: 0,
@@ -3862,18 +4199,32 @@ let hwTool = "pen";
 let hwDrawing = false;
 let hwActiveStroke = null;
 let hwAppendMode = false;
+let hwShowPreview = true;
+let hwShowDict = true;
+let hwPreviewDataUrl = "";
+let hwDictText = HW_DEFAULT_DICT;
 
 function hwLoadState(){
   try {
     const raw = localStorage.getItem(HW_STORAGE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed.pages) && parsed.pages.length) {
-      hwState = {
-        ruled: parsed.ruled !== false,
-        pageIndex: Math.min(parsed.pageIndex || 0, parsed.pages.length - 1),
-        pages: parsed.pages
-      };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.pages) && parsed.pages.length) {
+        hwState = {
+          ruled: parsed.ruled !== false,
+          pageIndex: Math.min(parsed.pageIndex || 0, parsed.pages.length - 1),
+          pages: parsed.pages
+        };
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const dictRaw = localStorage.getItem(HW_DICT_STORAGE_KEY);
+    if (typeof dictRaw === "string" && dictRaw.trim()) {
+      hwDictText = dictRaw;
+    } else {
+      hwDictText = HW_DEFAULT_DICT;
     }
   } catch (e) {}
 }
@@ -3887,6 +4238,69 @@ function hwSaveState(){
   const out = document.getElementById("hwOutputText");
   if (p && out) p.text = out.value;
   try { localStorage.setItem(HW_STORAGE_KEY, JSON.stringify(hwState)); } catch (e) {}
+}
+
+function hwSaveDict(){
+  const el = document.getElementById("hwDictTextarea");
+  if (el) hwDictText = el.value;
+  try { localStorage.setItem(HW_DICT_STORAGE_KEY, hwDictText); } catch (e) {}
+  toast("Словарь автозамен сохранён");
+}
+
+function hwResetDict(){
+  if (!confirm("Восстановить словарь автозамен по умолчанию?")) return;
+  hwDictText = HW_DEFAULT_DICT;
+  const el = document.getElementById("hwDictTextarea");
+  if (el) el.value = hwDictText;
+  try { localStorage.setItem(HW_DICT_STORAGE_KEY, hwDictText); } catch (e) {}
+  toast("Словарь сброшен");
+}
+
+function hwParseDictRules(rawText){
+  const rules = [];
+  const lines = String(rawText || "").split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const sepIdx = trimmed.indexOf("=>");
+    if (sepIdx === -1) continue;
+    const from = trimmed.slice(0, sepIdx).trim();
+    const to = trimmed.slice(sepIdx + 2).trim();
+    if (!from || from === "т/п") continue;
+    rules.push({ from, to });
+  }
+  return rules;
+}
+
+function hwEscapeRegExp(str){
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hwApplyDictionary(text){
+  const el = document.getElementById("hwDictTextarea");
+  const sourceDict = el ? el.value : hwDictText;
+  const rules = hwParseDictRules(sourceDict);
+  let result = String(text || "");
+
+  for (const { from, to } of rules) {
+    const isWordLike = /^[\p{L}\p{N}_-]+$/u.test(from);
+    if (isWordLike) {
+      const re = new RegExp(`(?<![\\p{L}\\p{N}_])${hwEscapeRegExp(from)}(?![\\p{L}\\p{N}_])`, "gu");
+      result = result.replace(re, to);
+    } else {
+      result = result.split(from).join(to);
+    }
+  }
+  return result;
+}
+
+function hwApplyDictionaryToOutput(){
+  const out = document.getElementById("hwOutputText");
+  if (!out || !out.value.trim()) return toast("Текст пуст");
+  out.value = hwApplyDictionary(out.value);
+  hwUpdateStats();
+  hwSaveState();
+  toast("Словарь применён к тексту");
 }
 
 function hwGetInkColor(){
@@ -3903,6 +4317,19 @@ function hwToggleRuled(){
   hwState.ruled = !hwState.ruled;
   document.getElementById("hwA4Lines")?.classList.toggle("hidden", !hwState.ruled);
   hwSaveState();
+}
+
+function hwTogglePreviewPanel(){
+  hwShowPreview = !hwShowPreview;
+  const box = document.getElementById("hwPreviewPanel");
+  if (box) box.style.display = hwShowPreview ? "flex" : "none";
+  if (hwShowPreview) hwRefreshOcrPreview();
+}
+
+function hwToggleDictPanel(){
+  hwShowDict = !hwShowDict;
+  const box = document.getElementById("hwDictPanel");
+  if (box) box.style.display = hwShowDict ? "flex" : "none";
 }
 
 function hwUpdateStats(){
@@ -3923,6 +4350,19 @@ function hwUpdatePageUI(){
     out.value = p.text || "";
   }
   hwUpdateStats();
+}
+
+function hwRefreshOcrPreview(){
+  const off = hwBuildOcrCanvas();
+  hwPreviewDataUrl = off.toDataURL("image/png");
+  const img = document.getElementById("hwOcrPreviewImg");
+  const meta = document.getElementById("hwOcrPreviewMeta");
+  if (img) img.src = hwPreviewDataUrl;
+  if (meta) {
+    const p = hwCurrentPage();
+    const count = (p.strokes || []).filter(s => s.tool !== "eraser").length;
+    meta.textContent = count ? `1240×1754 · штрихов: ${count}` : "Лист пуст";
+  }
 }
 
 function hwRedrawCanvas(){
@@ -3959,6 +4399,7 @@ function hwRedrawCanvas(){
     ctx.restore();
   }
   hwUpdatePageUI();
+  if (hwShowPreview) hwRefreshOcrPreview();
 }
 
 function hwCanvasPoint(canvas, e){
@@ -4043,7 +4484,7 @@ function hwBuildOcrCanvas(){
     } else {
       octx.globalCompositeOperation = "source-over";
       octx.strokeStyle = "#111111";
-      octx.lineWidth = Math.max(5, (s.size || 4) * 1.15);
+      octx.lineWidth = Math.max(6, (s.size || 4) * 1.25);
     }
     octx.beginPath();
     octx.moveTo(s.points[0].x, s.points[0].y);
@@ -4092,7 +4533,7 @@ function hwFormatRecognizedText(raw){
     }
   }
   if (buf.length) paragraphs.push(buf.join(" "));
-  return paragraphs.join("\n\n").trim();
+  return hwApplyDictionary(paragraphs.join("\n\n").trim());
 }
 
 async function hwRecognizeSheet(){
@@ -4117,6 +4558,7 @@ async function hwRecognizeSheet(){
 
   try {
     const ocrCanvas = hwBuildOcrCanvas();
+    hwRefreshOcrPreview();
     const res = await Tesseract.recognize(ocrCanvas, lang, {
       logger: m => {
         if (!status) return;
@@ -4138,7 +4580,7 @@ async function hwRecognizeSheet(){
     p.text = out.value;
     hwUpdateStats();
     hwSaveState();
-    if (status) status.textContent = "Готово! Абзацы, тире и знаки сохранены — проверь спорные буквы при необходимости.";
+    if (status) status.textContent = "Готово! Применена пунктуация и твой словарь автозамен.";
     toast("Лист переведён в текст");
   } catch (err) {
     console.error(err);
@@ -4212,6 +4654,8 @@ function renderHandwritingPage(root){
       </select>
     </label>
     <button type="button" class="btn ghost sm" onclick="hwToggleRuled()">☰ Линовка</button>
+    <button type="button" class="btn ghost sm" onclick="hwTogglePreviewPanel()">🖼 Предпросмотр OCR</button>
+    <button type="button" class="btn ghost sm" onclick="hwToggleDictPanel()">📖 Словарь замен</button>
     <div class="hw-sep"></div>
     <button type="button" class="btn secondary sm" onclick="hwUndoStroke()">↶ Назад</button>
     <button type="button" class="btn secondary sm" onclick="hwRedoStroke()">↷ Вперёд</button>
@@ -4237,7 +4681,7 @@ function renderHandwritingPage(root){
         <h2>Распознанный текст</h2>
         <span class="sub" id="hwStatsLabel" style="margin:0">0 слов</span>
       </div>
-      <div class="hw-status-bar" id="hwStatusBar">Готово к письму. Нарисуй текст на листе А4 и нажми «Перевести в текст».</div>
+      <div class="hw-status-bar" id="hwStatusBar">Готово к письму. Проверь предпросмотр OCR слева и нажми «Перевести в текст».</div>
       <textarea id="hwOutputText" placeholder="Здесь появится текст со всеми абзацами, тире (—) и знаками препинания. Его можно сразу отредактировать."></textarea>
       <div class="hw-result-actions">
         <button type="button" class="btn" onclick="hwInsertIntoChapter()">✍ Вставить в главу</button>
@@ -4245,11 +4689,34 @@ function renderHandwritingPage(root){
         <button type="button" class="btn secondary sm" onclick="hwDownloadTxt()">⬇ .TXT</button>
         <button type="button" class="btn ghost sm" onclick="hwAppendToOutput()">＋ Дописать в конец</button>
       </div>
+
+      <div class="hw-subpanel" id="hwPreviewPanel" style="display:${hwShowPreview?"flex":"none"}">
+        <div class="hw-subpanel-head">
+          <strong>Предпросмотр OCR-картинки</strong>
+          <span class="sub" id="hwOcrPreviewMeta" style="margin:0">1240×1754</span>
+        </div>
+        <img class="hw-ocr-preview-img" id="hwOcrPreviewImg" alt="Предпросмотр картинки для OCR">
+        <div class="hw-dict-hint">Именно в таком виде (белый фон, тёмные штрихи без линовки) лист уходит в Tesseract.js.</div>
+      </div>
+
+      <div class="hw-subpanel" id="hwDictPanel" style="display:${hwShowDict?"flex":"none"}">
+        <div class="hw-subpanel-head">
+          <strong>Словарь автозамен почерка</strong>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button type="button" class="btn secondary sm" onclick="hwApplyDictionaryToOutput()">Применить</button>
+            <button type="button" class="btn ghost sm" onclick="hwSaveDict()">Сохранить</button>
+            <button type="button" class="btn ghost sm" onclick="hwResetDict()">Сброс</button>
+          </div>
+        </div>
+        <textarea class="hw-dict-box" id="hwDictTextarea">${esc(hwDictText)}</textarea>
+        <div class="hw-dict-hint">Формат: <code>ошибка =&gt; исправление</code> (по одному правилу на строку). Строки с <code>#</code> игнорируются.</div>
+      </div>
     </aside>
   </div>`;
 
   const canvas = document.getElementById("hwCanvas");
   const out = document.getElementById("hwOutputText");
+  const dictEl = document.getElementById("hwDictTextarea");
 
   canvas.addEventListener("pointerdown", e => {
     if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
@@ -4282,6 +4749,11 @@ function renderHandwritingPage(root){
   out.addEventListener("input", () => {
     hwUpdateStats();
     hwSaveState();
+  });
+
+  dictEl?.addEventListener("change", () => {
+    hwDictText = dictEl.value;
+    try { localStorage.setItem(HW_DICT_STORAGE_KEY, hwDictText); } catch (e) {}
   });
 
   hwRedrawCanvas();
