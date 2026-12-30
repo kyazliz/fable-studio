@@ -31,6 +31,11 @@ body.dark{
   --note-paper:#2c2419;--note-border:#594832;--note-ink:#e6d3b1;
   --sel-bg:rgba(214,158,112,.28);--sel-ink:#f6ead6
 }
+
+::highlight(fable-search-current){
+  background:rgba(214,158,112,.45);
+  color:inherit;
+}
 ::selection{background:var(--sel-bg);color:var(--sel-ink)}
 ::-moz-selection{background:var(--sel-bg);color:var(--sel-ink)}
 *{box-sizing:border-box}
@@ -4004,6 +4009,15 @@ function scrollMatchIntoEditor(editor, startOffset, length){
   const editorRect = editor.getBoundingClientRect();
   const targetTop = editor.scrollTop + (rect.top - editorRect.top) - editor.clientHeight * 0.35;
   editor.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+
+  // Выделяем найденный фрагмент в тексте, НО не вызываем editor.focus(),
+  // чтобы курсор не улетал в редактор при наборе запроса в поле поиска.
+  if (window.CSS && CSS.highlights) {
+    CSS.highlights.set("fable-search-current", new Highlight(range));
+  }
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
   return true;
 }
 
@@ -4068,6 +4082,9 @@ function stepChapterSearch(dir=1){
 function clearChapterSearch(){
   chapterSearchQuery = "";
   chapterSearchIndex = -1;
+  if (window.CSS && CSS.highlights) {
+    CSS.highlights.delete("fable-search-current");
+  }
   const inp = document.getElementById("chapterSearchInput");
   if (inp) inp.value = "";
   updateChapterSearchCountUI(-1, 0);
