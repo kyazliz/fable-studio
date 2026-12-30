@@ -1637,14 +1637,188 @@ function sanitizeFilename(name="book"){
   return clean || "book";
 }
 
-function textToParagraphsHtml(text=""){
-  if (isHtmlString(text)) {
-    const clean = String(text).trim();
-    return clean ? `<div>${clean}</div>` : "<p></p>";
+function sanitizeExportFragmentHtml(html=""){
+  const raw = String(html || "").trim();
+  if (!raw) return "";
+  const container = document.createElement("div");
+  container.innerHTML = raw;
+
+  const allowedTags = new Set([
+    "P", "DIV", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "DEL",
+    "BLOCKQUOTE", "H1", "H2", "H3", "H4", "UL", "OL", "LI", "SPAN", "FONT"
+  ]);
+  const allowedAligns = new Set(["left", "right", "center", "justify"]);
+
+  const cleanNode = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return document.createTextNode(node.nodeValue || "");
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return document.createDocumentFragment();
+    }
+
+    let tag = node.tagName.toUpperCase();
+    if (tag === "STRIKE" || tag === "DEL") tag = "S";
+    if (tag === "FONT") tag = "SPAN";
+
+    const frag = document.createDocumentFragment();
+    const children = Array.from(node.childNodes);
+
+    if (!allowedTags.has(tag)) {
+      for (const ch of children) frag.appendChild(cleanNode(ch));
+      return frag;
+    }
+
+    const el = document.createElement(tag.toLowerCase());
+    const styleAlign = (node.style && node.style.textAlign || "").toLowerCase();
+    const attrAlign = (node.getAttribute("align") || "").toLowerCase();
+    const align = allowedAligns.has(styleAlign) ? styleAlign : (allowedAligns.has(attrAlign) ? attrAlign : "");
+    if (align && ["p", "div", "h1", "h2", "h3", "h4", "blockquote"].includes(el.tagName)) {
+      el.style.textAlign = align;
+    }
+
+    if (el.tagName === "span" && node.style && node.style.fontWeight && /bold|[6-9]00/i.test(node.style.fontWeight)) {
+      const b = document.createElement("strong");
+      for (const ch of children) b.appendChild(cleanNode(ch));
+      return b;
+    }
+
+    for (const ch of children) el.appendChild(cleanNode(ch));
+    return el;
+  };
+
+  const out = document.createElement("div");
+  for (const ch of Array.from(container.childNodes)) {
+    out.appendChild(cleanNode(ch));
   }
-  const blocks = String(text).replace(/\r\n/g, "\n").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-  if (!blocks.length) return "<p></p>";
-  return blocks.map(p => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+  return out.innerHTML;
+}
+
+function textToParagraphsHtml(text=""){
+  const raw = String(text || "").trim();
+  if (!raw) return '<p class="chapter-p"></p>';
+
+  if (isHtmlString(raw)) {
+    const clean = sanitizeExportFragmentHtml(raw);
+    const tmp = document.createElement("div");
+    tmp.innerHTML = clean;
+
+    const blocks = [];
+    let inlineBuf = [];
+    const flushInline = () => {
+      const html = inlineBuf.join("").trim();
+      inlineBuf = [];
+      if (html) blocks.push(`<p class="chapter-p">${html}</p>`);
+    };
+
+    const serializeBlock = (el) => {
+      const tag = el.tagName.toLowerCase();
+      const align = el.style && el.style.textAlign ? ` style="text-align:${el.style.textAlign};"` : "";
+      if (tag === "h1" || tag === "h2" || tag === "h3" || tag === "h4") {
+        return `<${tag}${align}>${el.innerHTML.trim()}</${tag}>`;
+      }
+      if (tag === "blockquote") {
+        return `<blockquote${align}>${el.innerHTML.trim()}</blockquote>`;
+      }
+      if (tag === "ul" || tag === "ol") {
+        return `<${tag}${align}>${el.innerHTML.trim()}</${tag}>`;
+      }
+      const inner = el.innerHTML.trim();
+      if (!inner || inner === "<br>") return "";
+      return `<p class="chapter-p"${align}>${inner}</p>`;
+    };
+
+    for (const node of Array.from(tmp.childNodes)) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const parts = (node.nodeValue || "").split(/\n\s*\n/);
+        parts.forEach((part, idx) => {
+          if (part.trim()) inlineBuf.push(esc(part));
+          if (idx < parts.length - 1) flushInline();
+        });
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        const tag = node.tagName.toLowerCase();
+        if (tag === "br") {
+          flushInline();
+        } else if (["p", "div", "blockquote", "h1", "h2", "h3", "h4", "ul", "ol"].includes(tag)) {
+          flushInline();
+          const serialized = serializeBlock(node);
+          if (serialized) blocks.push(serialized);
+        } else {
+          inlineBuf.push(node.outerHTML);
+        }
+      }
+    }
+    flushInline();
+    return blocks.length ? blocks.join("\n") : '<p class="chapter-p"></p>';
+  }
+
+  const blocks = raw.replace(/\r\n/g, "\n").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  if (!blocks.length) return '<p class="chapter-p"></p>';
+  return blocks.map(p => {
+    const lines = p.split("\n");
+    if (lines.length === 1 && /^#{1,4}\s+/.test(lines[0])) {
+      const mHead = lines[0].match(/^(#{1,4})\s+(.*)$/);
+      const lvl = Math.min(4, mHead[1].length + 1);
+      return `<h${lvl}>${esc(mHead[2].trim())}</h${lvl}>`;
+    }
+    return `<p class="chapter-p">${esc(p).replace(/\n/g, "<br>")}</p>`;
+  }).join("\n");
+}
+
+function fragmentHtmlToMarkdown(html=""){
+  const clean = sanitizeExportFragmentHtml(html);
+  const tmp = document.createElement("div");
+  tmp.innerHTML = clean;
+
+  const walkInline = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return (node.nodeValue || "").replace(/\s+/g, " ");
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+    const tag = node.tagName.toLowerCase();
+    const inner = Array.from(node.childNodes).map(walkInline).join("");
+    if (tag === "br") return "  \n";
+    if (tag === "strong" || tag === "b") return inner.trim() ? `**${inner.trim()}**` : "";
+    if (tag === "em" || tag === "i") return inner.trim() ? `*${inner.trim()}*` : "";
+    if (tag === "u") return inner.trim() ? `<u>${inner.trim()}</u>` : "";
+    if (tag === "s") return inner.trim() ? `~~${inner.trim()}~~` : "";
+    return inner;
+  };
+
+  const parts = [];
+  for (const node of Array.from(tmp.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const t = (node.nodeValue || "").trim();
+      if (t) parts.push(t);
+      continue;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) continue;
+    const tag = node.tagName.toLowerCase();
+    const align = (node.style && node.style.textAlign || "").toLowerCase();
+    if (/^h[1-4]$/.test(tag)) {
+      const lvl = Math.min(6, Number(tag[1]) + 1);
+      const txt = Array.from(node.childNodes).map(walkInline).join("").trim();
+      if (txt) parts.push(`${"#".repeat(lvl)} ${txt}`);
+    } else if (tag === "blockquote") {
+      const txt = Array.from(node.childNodes).map(walkInline).join("").trim();
+      if (txt) parts.push("> " + txt.replace(/\n+/g, "\n> "));
+    } else if (tag === "ul" || tag === "ol") {
+      const lis = Array.from(node.children).map((li, i) => {
+        const prefix = tag === "ol" ? `${i + 1}. ` : "- ";
+        return prefix + Array.from(li.childNodes).map(walkInline).join("").trim();
+      }).filter(Boolean);
+      if (lis.length) parts.push(lis.join("\n"));
+    } else {
+      const txt = Array.from(node.childNodes).map(walkInline).join("").trim();
+      if (!txt) continue;
+      if (align && align !== "left") {
+        parts.push(`<p align="${align}">&emsp;&emsp;${txt}</p>`);
+      } else {
+        parts.push(`&emsp;&emsp;${txt}`);
+      }
+    }
+  }
+  return parts.join("\n\n").trim();
 }
 
 function buildWordDocHtml(b){
@@ -1657,11 +1831,11 @@ function buildWordDocHtml(b){
   const chaptersHtml = chapters.map((ch, idx) => {
     const chTitle = (ch.title || `Глава ${idx + 1}`).trim();
     const pageBreakStyle = idx > 0 ? "page-break-before:always;break-before:page;" : "";
-    return `<section style="${pageBreakStyle}">
-      <h2 style="font-family:Georgia,serif;font-size:18pt;margin:0 0 12pt;color:#292621;">${esc(chTitle)}</h2>
+    return `<section class="chapter-sec" style="${pageBreakStyle}">
+      <h2 class="chapter-title">${esc(chTitle)}</h2>
       ${textToParagraphsHtml(ch.text || "")}
     </section>`;
-  }).join("");
+  }).join("\n");
 
   return `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -1671,16 +1845,22 @@ function buildWordDocHtml(b){
 <meta charset="utf-8">
 <title>${esc(title)}</title>
 <style>
-  body{font-family:Georgia,"Times New Roman",serif;font-size:12pt;line-height:1.65;color:#292621;margin:2.5cm}
-  h1{font-size:24pt;margin:0 0 6pt;color:#292621}
-  .subtitle{font-style:italic;color:#6e6052;margin:0 0 16pt;font-size:13pt}
+  @page { size: A4; margin: 2.2cm 2.2cm 2.2cm 2.5cm; }
+  body{font-family:Georgia,"Times New Roman",serif;font-size:12pt;line-height:1.65;color:#292621;margin:0}
+  h1.book-title{font-size:24pt;margin:0 0 6pt;color:#292621;text-align:center}
+  .subtitle{font-style:italic;color:#6e6052;margin:0 0 16pt;font-size:13pt;text-align:center}
   .synopsis{border-left:3pt solid #8b5360;padding:8pt 12pt;background:#faf6ee;color:#4a3f35;margin:0 0 22pt}
-  p{margin:0 0 10pt;text-indent:1.25cm}
   .synopsis p{text-indent:0;margin:0}
+  h2.chapter-title{font-size:17pt;margin:18pt 0 12pt;color:#292621;page-break-after:avoid;break-after:avoid}
+  h2,h3,h4{page-break-after:avoid;break-after:avoid;margin:14pt 0 8pt;color:#292621}
+  p.chapter-p{margin:0 0 8pt;text-indent:1.25cm;text-align:justify}
+  blockquote{margin:10pt 0 12pt 1.25cm;padding:6pt 12pt;border-left:3pt solid #8b5360;color:#4a3f35;font-style:italic;text-indent:0}
+  ul,ol{margin:6pt 0 10pt 1.5cm;padding:0}
+  li{margin:0 0 4pt}
 </style>
 </head>
 <body>
-  <h1>${esc(title)}</h1>
+  <h1 class="book-title">${esc(title)}</h1>
   ${author ? `<div class="subtitle">${esc(author)}</div>` : ""}
   ${synopsis ? `<div class="synopsis"><p>${esc(synopsis).replace(/\r\n/g,"\n").replace(/\n/g,"<br>")}</p></div>` : ""}
   ${chaptersHtml}
@@ -1698,8 +1878,16 @@ function formatBookMarkdown(b){
   if (synopsis) parts.push(`> ${synopsis.replace(/\r\n/g, "\n").replace(/\n/g, "\n> ")}`);
   chData.chapters.forEach((ch, idx) => {
     const chTitle = (ch.title || `Глава ${idx + 1}`).trim();
-    const chText = isHtmlString(ch.text || "") ? editorHtmlToPlainText(ch.text || "") : String(ch.text || "").trim();
-    parts.push(`## ${chTitle}\n\n${chText}`);
+    const chMd = isHtmlString(ch.text || "")
+      ? fragmentHtmlToMarkdown(ch.text || "")
+      : String(ch.text || "")
+          .replace(/\r\n/g, "\n")
+          .split(/\n\s*\n/)
+          .map(p => p.trim())
+          .filter(Boolean)
+          .map(p => /^#{1,6}\s/.test(p) ? p : `&emsp;&emsp;${p.replace(/\n/g, "  \n")}`)
+          .join("\n\n");
+    parts.push(`## ${chTitle}\n\n${chMd}`);
   });
   return parts.join("\n\n---\n\n").trim() + "\n";
 }
@@ -4836,12 +5024,11 @@ function hwCopyText(){
 
 /* === CHARACTER RELATIONSHIP MAP MODULE === */
 const TEMPLE_OPTIONS = [
-  { id: "", name: "Без храма", short: "—", icon: "", color: "#8b5360" },
-  { id: "sun", name: "Храм Солнца", short: "Солнце", icon: "☀", color: "#d49b35" },
+  { id: "", name: "Без храма", short: "Без храма", icon: "", color: "#8b5360" },
   { id: "moon", name: "Храм Луны", short: "Луна", icon: "☾", color: "#6c7fa8" },
-  { id: "void", name: "Храм Бездны", short: "Бездна", icon: "◈", color: "#6e568a" },
-  { id: "ash", name: "Храм Пепла", short: "Пепел", icon: "🔥", color: "#b55a4a" },
-  { id: "verdant", name: "Храм Рощи", short: "Роща", icon: "🌿", color: "#4f7a5a" }
+  { id: "sun", name: "Храм Солнца", short: "Солнце", icon: "☀", color: "#d49b35" },
+  { id: "yutsekke", name: "Храм Юцекке", short: "Юцекке", icon: "◈", color: "#6e568a" },
+  { id: "deppakhan", name: "Храм Деппакхан", short: "Деппакхан", icon: "🔥", color: "#b55a4a" }
 ];
 
 const REL_STYLE_PRESETS = [
