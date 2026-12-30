@@ -2017,7 +2017,8 @@ function renderWritingStudio(root){
           <div class="side-title"><span>Поиск по всей книге</span></div>
           <div class="book-search-box">
             <div class="book-search-row">
-              <input id="bookSearchInput" type="search" value="${esc(bookSearchQuery)}" placeholder="Найти слово или фразу…" oninput="onBookSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();runBookSearch();}">
+              <input id="bookSearchInput" type="search" value="${esc(bookSearchQuery)}" placeholder="Найти слово или фразу…" onkeydown="if(event.key==='Enter'){event.preventDefault();runBookSearch();}">
+              <button type="button" class="btn sm" style="padding:5px 9px" onclick="runBookSearch()">Найти</button>
               ${bookSearchQuery ? `<button type="button" class="btn ghost sm" style="padding:5px 8px" onclick="clearBookSearch()" title="Очистить">✕</button>` : ""}
             </div>
             <div class="book-search-results" id="bookSearchResults">${renderBookSearchResultsHtml(b, bookSearchQuery)}</div>
@@ -2517,7 +2518,8 @@ function renderTypewriter(container, b){
     </div>
 
     <div class="chapter-search-bar" id="chapterSearchBar" aria-label="Поиск в открытой главе">
-      <input id="chapterSearchInput" type="search" value="${esc(chapterSearchQuery)}" placeholder="Поиск в открытой главе… (Ctrl+F)" oninput="onChapterSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();stepChapterSearch(event.shiftKey?-1:1);} else if(event.key==='Escape'){clearChapterSearch();}">
+      <input id="chapterSearchInput" type="search" value="${esc(chapterSearchQuery)}" placeholder="Поиск в открытой главе… (Ctrl+F)" onkeydown="if(event.key==='Enter'){event.preventDefault();runChapterSearch(1);} else if(event.key==='Escape'){clearChapterSearch();}">
+      <button type="button" class="btn sm" onmousedown="event.preventDefault()" onclick="runChapterSearch(1)">Найти</button>
       <span class="chapter-search-count" id="chapterSearchCount">0 / 0</span>
       <button type="button" class="btn ghost sm" onmousedown="event.preventDefault()" onclick="stepChapterSearch(-1)" title="Предыдущее совпадение (Shift+Enter)">↑</button>
       <button type="button" class="btn ghost sm" onmousedown="event.preventDefault()" onclick="stepChapterSearch(1)" title="Следующее совпадение (Enter)">↓</button>
@@ -3980,7 +3982,7 @@ function findAllMatchOffsets(haystack, needle){
   return offsets;
 }
 
-function selectTextOffsetInEditor(editor, startOffset, length){
+function scrollMatchIntoEditor(editor, startOffset, length){
   if (!editor || startOffset < 0 || length <= 0) return false;
   const { nodes } = collectTextNodes(editor);
   const endOffset = startOffset + length;
@@ -3998,10 +4000,6 @@ function selectTextOffsetInEditor(editor, startOffset, length){
   }
   if (!setStart) return false;
 
-  const sel = window.getSelection();
-  sel.removeAllRanges();
-  sel.addRange(range);
-
   const rect = range.getBoundingClientRect();
   const editorRect = editor.getBoundingClientRect();
   const targetTop = editor.scrollTop + (rect.top - editorRect.top) - editor.clientHeight * 0.35;
@@ -4015,24 +4013,32 @@ function updateChapterSearchCountUI(currentIdx, total){
   el.textContent = total ? `${currentIdx + 1} / ${total}` : "0 / 0";
 }
 
-function onChapterSearchInput(val){
-  chapterSearchQuery = val;
-  chapterSearchIndex = -1;
-  const q = (val || "").trim();
+function runChapterSearch(dir=1){
   const editor = document.getElementById("twText");
+  const inp = document.getElementById("chapterSearchInput");
+  const q = (inp?.value ?? chapterSearchQuery).trim();
+  const queryChanged = q !== chapterSearchQuery;
+  chapterSearchQuery = q;
   if (!editor || !q) {
+    chapterSearchIndex = -1;
     updateChapterSearchCountUI(-1, 0);
     return;
   }
   const { fullText } = collectTextNodes(editor);
   const offsets = findAllMatchOffsets(fullText, q);
   if (!offsets.length) {
+    chapterSearchIndex = -1;
     updateChapterSearchCountUI(-1, 0);
+    toast("В открытой главе ничего не найдено");
     return;
   }
-  chapterSearchIndex = 0;
-  updateChapterSearchCountUI(0, offsets.length);
-  selectTextOffsetInEditor(editor, offsets[0], q.length);
+  if (queryChanged || chapterSearchIndex < 0 || chapterSearchIndex >= offsets.length) {
+    chapterSearchIndex = dir >= 0 ? 0 : offsets.length - 1;
+  } else {
+    chapterSearchIndex = (chapterSearchIndex + dir + offsets.length) % offsets.length;
+  }
+  updateChapterSearchCountUI(chapterSearchIndex, offsets.length);
+  scrollMatchIntoEditor(editor, offsets[chapterSearchIndex], q.length);
 }
 
 function stepChapterSearch(dir=1){
@@ -4056,7 +4062,7 @@ function stepChapterSearch(dir=1){
     chapterSearchIndex = (chapterSearchIndex + dir + offsets.length) % offsets.length;
   }
   updateChapterSearchCountUI(chapterSearchIndex, offsets.length);
-  selectTextOffsetInEditor(editor, offsets[chapterSearchIndex], q.length);
+  scrollMatchIntoEditor(editor, offsets[chapterSearchIndex], q.length);
 }
 
 function clearChapterSearch(){
@@ -4122,6 +4128,8 @@ function renderBookSearchResultsHtml(b, rawQuery){
 }
 
 function runBookSearch(){
+  const inp = document.getElementById("bookSearchInput");
+  if (inp) bookSearchQuery = inp.value;
   const box = document.getElementById("bookSearchResults");
   if (!box) return;
   box.innerHTML = renderBookSearchResultsHtml(activeBook(), bookSearchQuery);
@@ -4173,7 +4181,7 @@ function applyPendingChapterJump(){
   const safeIdx = Math.max(0, Math.min(offsets.length - 1, matchIdx));
   chapterSearchIndex = safeIdx;
   updateChapterSearchCountUI(safeIdx, offsets.length);
-  selectTextOffsetInEditor(editor, offsets[safeIdx], query.length);
+  scrollMatchIntoEditor(editor, offsets[safeIdx], query.length);
   pendingChapterJump = null;
 }
 
