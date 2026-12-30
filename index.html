@@ -660,6 +660,108 @@ textarea#hwOutputText{
   font-size:11.5px;color:var(--muted);padding:4px 2px
 }
 
+
+/* === CHARACTER RELATIONSHIP MAP === */
+.rel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rel-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.rel-legend-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--paper);color:var(--ink);font-size:11.5px;cursor:pointer;
+  transition:border-color .14s,background .14s
+}
+.rel-legend-pill.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--paper));font-weight:600}
+.rel-canvas-wrap{
+  position:relative;overflow:auto;min-height:560px;height:640px;
+  background:radial-gradient(circle at 50% 42%,var(--surface) 0%,var(--bg) 78%);
+  border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)
+}
+.rel-board{
+  position:relative;min-width:100%;min-height:100%;width:1200px;height:820px;
+  background-image:radial-gradient(color-mix(in srgb,var(--line) 85%,transparent) 1px,transparent 1px);
+  background-size:28px 28px
+}
+.rel-svg{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible
+}
+.rel-edge-hit{pointer-events:stroke;cursor:pointer}
+.rel-labels-layer{position:absolute;inset:0;pointer-events:none;z-index:4}
+.rel-edge-label{
+  position:absolute;transform:translate(-50%,-50%);
+  background:var(--surface);color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));
+  border-radius:999px;padding:3px 10px;
+  font:600 11.5px/1.25 system-ui;white-space:nowrap;max-width:210px;
+  overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 3px 10px #00000018;
+  pointer-events:auto;cursor:pointer;
+  transition:transform .12s,border-color .12s,box-shadow .12s
+}
+.rel-edge-label:hover{
+  transform:translate(-50%,-50%) scale(1.06);
+  border-color:var(--accent);
+  box-shadow:0 5px 14px #00000028;z-index:6
+}
+.rel-node{
+  position:absolute;transform:translate(-50%,-50%);
+  z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;
+  cursor:grab;user-select:none;touch-action:none;width:104px
+}
+.rel-node:active{cursor:grabbing}
+.rel-node.dragging{z-index:12}
+.rel-node.dimmed{opacity:.22}
+.rel-node.linking-source .rel-avatar-wrap{
+  box-shadow:0 0 0 4px #d49b35,0 0 0 9px #d49b3544,0 10px 22px #00000033
+}
+.rel-avatar-wrap{
+  position:relative;width:78px;height:78px;border-radius:50%;
+  border:3px solid var(--temple-color,var(--accent));
+  background:var(--paper);
+  box-shadow:0 6px 16px #00000024;
+  transition:transform .14s,box-shadow .14s
+}
+.rel-node:hover .rel-avatar-wrap{
+  transform:scale(1.06);
+  box-shadow:0 9px 22px #00000030
+}
+.rel-avatar-img{
+  width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none
+}
+.rel-avatar-initials{
+  width:100%;height:100%;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font:700 24px/1 Georgia,serif;color:var(--ink);
+  background:color-mix(in srgb,var(--temple-color,var(--accent)) 18%,var(--paper))
+}
+.rel-temple-badge{
+  position:absolute;top:-5px;right:-6px;
+  width:26px;height:26px;border-radius:50%;
+  background:var(--surface);border:2px solid var(--temple-color,var(--line));
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;line-height:1;box-shadow:0 2px 7px #00000028
+}
+.rel-name-pill{
+  background:color-mix(in srgb,var(--paper) 94%,transparent);
+  border:1px solid var(--line);
+  border-radius:999px;padding:3px 10px;
+  font:600 12px/1.2 Georgia,serif;color:var(--ink);
+  text-align:center;max-width:128px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 2px 6px #00000014
+}
+.temple-picker{
+  display:flex;gap:7px;flex-wrap:wrap;margin-top:4px
+}
+.temple-opt{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 11px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  font-size:12px;cursor:pointer;transition:border-color .12s,background .12s
+}
+.temple-opt.active{
+  border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface));
+  font-weight:600
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -1266,6 +1368,8 @@ function defaultBook(){
     world: [],
     tracks: defaultTracks(),
     timeline: [],
+    relPositions: {},
+    relLinks: [],
     updated: Date.now()
   };
 }
@@ -1305,7 +1409,8 @@ function normalizeLoreList(arr){
     ...item,
     image: item.image || "",
     photoSide: item.photoSide === "left" ? "left" : "right",
-    moodboard: Array.isArray(item.moodboard) ? item.moodboard : []
+    moodboard: Array.isArray(item.moodboard) ? item.moodboard : [],
+    temple: typeof item.temple === "string" ? item.temple : ""
   })) : [];
 }
 
@@ -1364,6 +1469,8 @@ function normalizeState(s){
           links: Array.isArray(ev.links) ? ev.links : []
         };
       }) : [],
+      relPositions: (b.relPositions && typeof b.relPositions === "object") ? { ...b.relPositions } : {},
+      relLinks: Array.isArray(b.relLinks) ? b.relLinks.map(l => ({ ...l })) : [],
       updated: b.updated || 0
     };
   }) : [defaultBook()];
@@ -1764,6 +1871,8 @@ function mergeStates(local, remote){
       world: mergeByUpdated(rb.world || [], lb.world || [], deleted),
       tracks: (lb.tracks && lb.tracks.length >= (rb.tracks?.length || 0)) ? lb.tracks : (rb.tracks || defaultTracks()),
       timeline: mergeByUpdated(rb.timeline || [], lb.timeline || [], deleted),
+      relPositions: { ...(rb.relPositions || {}), ...(lb.relPositions || {}) },
+      relLinks: mergeByUpdated(rb.relLinks || [], lb.relLinks || [], deleted),
       updated: Math.max(lb.updated || 0, rb.updated || 0)
     };
   });
@@ -2053,6 +2162,7 @@ function renderWritingStudio(root){
             <button type="button" class="btn ghost sm" onclick="page='books';bookTab='locations';render()">🗺 Локации (${b.locations.length})</button>
             <button type="button" class="btn ghost sm" onclick="page='books';bookTab='world';render()">🌍 Мир (${b.world.length})</button>
             <button type="button" class="btn ghost sm" onclick="page='books';bookTab='timeline';render()">⏳ Таймлайн (${b.timeline.length})</button>
+            <button type="button" class="btn ghost sm" onclick="page='books';bookTab='relmap';render()">🕸 Связи (${(b.relLinks||[]).length})</button>
           </div>
         </div>
       </aside>
@@ -2138,6 +2248,7 @@ function renderBookWorkspace(container, b){
       <button data-btab="locations" class="${bookTab==="locations"?"active":""}">🗺 Локации (${b.locations.length})</button>
       <button data-btab="world" class="${bookTab==="world"?"active":""}">🌍 Мир (${b.world.length})</button>
       <button data-btab="timeline" class="${bookTab==="timeline"?"active":""}">⏳ Таймлайн (${b.timeline.length})</button>
+      <button data-btab="relmap" class="${bookTab==="relmap"?"active":""}">🕸 Карта связей (${(b.relLinks||[]).length})</button>
     </div>
     <div id="bookTabContent"></div>
   `;
@@ -2158,6 +2269,7 @@ function renderBookWorkspace(container, b){
         : `<div class="empty"><b>К этой книге пока нет листочков</b>Создай заметку с привязкой к книге или выбери её при редактировании листочка.</div>`);
   }
   else if (bookTab === "timeline") renderTimelineGraph(bodyEl, b);
+  else if (bookTab === "relmap") renderRelMap(bodyEl, b);
   else renderLoreTab(bodyEl, b, bookTab);
 }
 
@@ -3329,6 +3441,7 @@ function renderLoreTab(container, b, kind){
               <div class="entry-info">
                 <div class="entry-info-head">
                   <h3>${esc(item.name)}</h3>
+                  ${kind === "characters" && item.temple ? `<span class="entry-badge" title="${esc(getTempleMeta(item.temple).name)}">${getTempleMeta(item.temple).icon} ${esc(getTempleMeta(item.temple).short)}</span>` : ""}
                   ${item.extra ? `<span class="entry-badge">${esc(item.extra)}</span>` : ""}
                 </div>
                 ${item.desc ? `<p>${esc(item.desc)}</p>` : `<p style="color:var(--muted);font-style:italic">Описание пока не добавлено.</p>`}
@@ -3419,6 +3532,7 @@ function editLoreItem(kind, id=null){
   draftLoreImage = item.image || "";
   draftLorePhotoSide = item.photoSide === "left" ? "left" : "right";
   draftLoreMoodboard = Array.isArray(item.moodboard) ? [...item.moodboard] : [];
+  draftLoreTemple = item.temple || "";
 
   openModal(`
     <button class="close" onclick="closeModal()">×</button>
@@ -3427,6 +3541,12 @@ function editLoreItem(kind, id=null){
     <input id="loreName" value="${esc(item.name)}" placeholder="Например, Лира или Стеклянный город">
     <label>${meta.extraLbl}</label>
     <input id="loreExtra" value="${esc(item.extra||"")}" placeholder="Короткая подпись">
+    ${kind === "characters" ? `
+      <label>Храм / принадлежность</label>
+      <div class="temple-picker" id="templePicker">
+        ${TEMPLE_OPTIONS.map(t => `<button type="button" class="temple-opt ${draftLoreTemple===t.id?"active":""}" data-temple="${t.id}" onclick="selectDraftTemple('${t.id}')">${t.icon ? t.icon + " " : ""}${esc(t.name)}</button>`).join("")}
+      </div>
+    ` : ""}
     <label>Описание и детали</label>
     <textarea id="loreDesc" placeholder="Подробности…">${esc(item.desc||"")}</textarea>
 
@@ -3486,7 +3606,8 @@ function saveLoreItem(kind, id){
   const mediaFields = {
     image: draftLoreImage,
     photoSide: draftLorePhotoSide,
-    moodboard: [...draftLoreMoodboard]
+    moodboard: [...draftLoreMoodboard],
+    ...(kind === "characters" ? { temple: draftLoreTemple || "" } : {})
   };
 
   b[kind] = b[kind] || [];
@@ -4782,6 +4903,399 @@ function renderHandwritingPage(root){
   });
 
   hwRedrawCanvas();
+}
+
+
+/* === CHARACTER RELATIONSHIP MAP & TEMPLES MODULE === */
+const TEMPLE_OPTIONS = [
+  { id: "moon",  icon: "🌙", name: "Лунный храм",       short: "Лунный",     color: "#6b7fa8" },
+  { id: "sun",   icon: "☀️", name: "Солнечный храм",    short: "Солнечный",  color: "#d49b35" },
+  { id: "blood", icon: "🩸", name: "Храм Юцекке",       short: "Юцекке",     color: "#a8383b" },
+  { id: "leaf",  icon: "🍃", name: "Храм Деппракхан",   short: "Деппракхан", color: "#4f8a5b" },
+  { id: "",      icon: "",   name: "Вне храма (ничего)", short: "Вне храма", color: "#8f8474" }
+];
+let draftLoreTemple = "";
+let relLinkingFromId = null;
+let relTempleFilter = "all";
+
+function getTempleMeta(id=""){
+  return TEMPLE_OPTIONS.find(t => t.id === id) || TEMPLE_OPTIONS[TEMPLE_OPTIONS.length - 1];
+}
+
+function selectDraftTemple(id){
+  draftLoreTemple = id || "";
+  document.querySelectorAll("#templePicker .temple-opt").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.temple === draftLoreTemple);
+  });
+}
+
+function getCharInitials(name=""){
+  const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0] || "?").slice(0, 2).toUpperCase();
+}
+
+function ensureRelPositions(b){
+  b.relPositions = b.relPositions || {};
+  const chars = b.characters || [];
+  const cx = 580, cy = 380;
+  const radius = Math.max(190, Math.min(330, 150 + chars.length * 16));
+  let changed = false;
+  chars.forEach((ch, idx) => {
+    if (!b.relPositions[ch.id] || typeof b.relPositions[ch.id].x !== "number") {
+      const angle = (2 * Math.PI * idx) / Math.max(1, chars.length) - Math.PI / 2;
+      b.relPositions[ch.id] = {
+        x: Math.round(cx + Math.cos(angle) * radius),
+        y: Math.round(cy + Math.sin(angle) * (radius * 0.82))
+      };
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+function arrangeRelMapCircle(){
+  const b = activeBook();
+  const chars = b.characters || [];
+  if (!chars.length) return;
+  b.relPositions = {};
+  const cx = 580, cy = 380;
+  const radius = Math.max(190, Math.min(330, 150 + chars.length * 16));
+  chars.forEach((ch, idx) => {
+    if (chars.length === 1) {
+      b.relPositions[ch.id] = { x: cx, y: cy };
+    } else {
+      const angle = (2 * Math.PI * idx) / chars.length - Math.PI / 2;
+      b.relPositions[ch.id] = {
+        x: Math.round(cx + Math.cos(angle) * radius),
+        y: Math.round(cy + Math.sin(angle) * (radius * 0.82))
+      };
+    }
+  });
+  b.updated = Date.now();
+  save(); render();
+  toast("Персонажи расставлены по кругу");
+}
+
+function toggleRelLinkMode(){
+  if (relLinkingFromId) {
+    relLinkingFromId = null;
+    render();
+    return;
+  }
+  const b = activeBook();
+  if ((b.characters || []).length < 2) {
+    return toast("Добавь хотя бы двух персонажей, чтобы связать их");
+  }
+  toast("Нажми на первого персонажа, чтобы начать связь");
+  relLinkingFromId = "__picking__";
+  render();
+}
+
+function setRelTempleFilter(tId){
+  relTempleFilter = relTempleFilter === tId ? "all" : tId;
+  render();
+}
+
+function renderRelMap(container, b){
+  const chars = b.characters || [];
+  b.relLinks = Array.isArray(b.relLinks) ? b.relLinks : [];
+  if (ensureRelPositions(b)) {
+    try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch(e){}
+  }
+
+  if (!chars.length) {
+    container.innerHTML = `<div class="empty">
+      <b>Пока нет персонажей</b>
+      Добавь персонажей во вкладке «Персонажи», чтобы расставить их на интерактивной доске и связать отношениями или действиями.<br><br>
+      <button class="btn sm" onclick="bookTab='characters';render();editLoreItem('characters')">＋ Добавить персонажа</button>
+    </div>`;
+    return;
+  }
+
+  const isLinking = !!relLinkingFromId;
+  const pickHint = relLinkingFromId === "__picking__"
+    ? "Выбери первого персонажа на доске"
+    : relLinkingFromId
+      ? "Теперь нажми на второго персонажа для связи"
+      : "Тяни кружки по доске · нажми «Связать», чтобы провести стрелку с действием/статусом";
+
+  container.innerHTML = `
+    <div class="rel-toolbar">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn sm ${isLinking ? "green" : ""}" onclick="toggleRelLinkMode()">
+          ${isLinking ? "✕ Отменить связь" : "⛓ Связать персонажей"}
+        </button>
+        <button type="button" class="btn secondary sm" onclick="arrangeRelMapCircle()">◎ По кругу</button>
+        <button type="button" class="btn ghost sm" onclick="editLoreItem('characters')">＋ Персонаж</button>
+      </div>
+      <span class="sub" style="margin:0">${pickHint}</span>
+    </div>
+
+    <div class="rel-legend" style="margin-bottom:10px">
+      <button type="button" class="rel-legend-pill ${relTempleFilter==="all"?"active":""}" onclick="setRelTempleFilter('all')">Все (${chars.length})</button>
+      ${TEMPLE_OPTIONS.map(t => {
+        const cnt = chars.filter(c => (c.temple || "") === t.id).length;
+        return `<button type="button" class="rel-legend-pill ${relTempleFilter===t.id?"active":""}" onclick="setRelTempleFilter('${t.id}')">
+          <span>${t.icon || "○"}</span><span>${esc(t.short)} (${cnt})</span>
+        </button>`;
+      }).join("")}
+    </div>
+
+    <div class="rel-canvas-wrap" id="relCanvasWrap">
+      <div class="rel-board" id="relBoard">
+        <svg class="rel-svg" id="relSvg"></svg>
+        <div class="rel-labels-layer" id="relLabelsLayer"></div>
+        ${chars.map(ch => {
+          const pos = b.relPositions[ch.id] || { x: 200, y: 200 };
+          const tm = getTempleMeta(ch.temple || "");
+          const dimmed = relTempleFilter !== "all" && (ch.temple || "") !== relTempleFilter;
+          const isSrc = relLinkingFromId === ch.id;
+          return `<div class="rel-node ${dimmed ? "dimmed" : ""} ${isSrc ? "linking-source" : ""}"
+            id="rel-node-${esc(ch.id)}" data-char-id="${esc(ch.id)}"
+            style="left:${pos.x}px;top:${pos.y}px;--temple-color:${tm.color}">
+            <div class="rel-avatar-wrap">
+              ${ch.image
+                ? `<img class="rel-avatar-img" src="${ch.image}" alt="${esc(ch.name)}">`
+                : `<div class="rel-avatar-initials">${esc(getCharInitials(ch.name))}</div>`
+              }
+              ${tm.icon ? `<span class="rel-temple-badge" title="${esc(tm.name)}">${tm.icon}</span>` : ""}
+            </div>
+            <div class="rel-name-pill" title="${esc(ch.name)}">${esc(ch.name)}</div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+  `;
+
+  drawRelEdges(b);
+  attachRelDragHandlers(b);
+}
+
+function drawRelEdges(b){
+  const board = document.getElementById("relBoard");
+  const svg = document.getElementById("relSvg");
+  const labelsLayer = document.getElementById("relLabelsLayer");
+  if (!board || !svg || !labelsLayer) return;
+
+  const w = board.scrollWidth || 1200;
+  const h = board.scrollHeight || 820;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.style.width = w + "px";
+  svg.style.height = h + "px";
+
+  const posMap = b.relPositions || {};
+  const validIds = new Set((b.characters || []).map(c => c.id));
+  const links = (b.relLinks || []).filter(l => validIds.has(l.from) && validIds.has(l.to));
+
+  // Count parallel edges between same unordered pair to offset curves neatly
+  const pairCount = new Map();
+  const pairSeen = new Map();
+  for (const l of links) {
+    const key = [l.from, l.to].sort().join("|");
+    pairCount.set(key, (pairCount.get(key) || 0) + 1);
+  }
+
+  let svgHtml = `<defs>
+    <marker id="relArrowEnd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+    </marker>
+    <marker id="relArrowStart" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+    </marker>
+  </defs>`;
+  let labelsHtml = "";
+
+  const R = 42; // avatar radius padding so arrow ends touch circle edge cleanly
+
+  for (const l of links) {
+    const p1 = posMap[l.from];
+    const p2 = posMap[l.to];
+    if (!p1 || !p2) continue;
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const ux = dx / dist, uy = dy / dist;
+
+    const sx = p1.x + ux * R;
+    const sy = p1.y + uy * R;
+    const ex = p2.x - ux * R;
+    const ey = p2.y - uy * R;
+
+    const key = [l.from, l.to].sort().join("|");
+    const total = pairCount.get(key) || 1;
+    const idx = pairSeen.get(key) || 0;
+    pairSeen.set(key, idx + 1);
+
+    const curveOffset = total === 1 ? 0 : (idx - (total - 1) / 2) * 38;
+    const nx = -uy, ny = ux;
+    const cx = (sx + ex) / 2 + nx * curveOffset;
+    const cy = (sy + ey) / 2 + ny * curveOffset;
+
+    const markerEnd = (l.dir === "to" || l.dir === "both") ? `marker-end="url(#relArrowEnd)"` : "";
+    const markerStart = (l.dir === "both") ? `marker-start="url(#relArrowStart)"` : "";
+
+    const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    svgHtml += `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" opacity="0.82" ${markerStart} ${markerEnd}/>`;
+    svgHtml += `<path class="rel-edge-hit" d="${d}" fill="none" stroke="transparent" stroke-width="14" onclick="openRelLinkModal('${esc(l.id)}')"/>`;
+
+    const lx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
+    const ly = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+    labelsHtml += `<div class="rel-edge-label" style="left:${lx.toFixed(1)}px;top:${ly.toFixed(1)}px" title="Нажми, чтобы изменить или удалить" onclick="openRelLinkModal('${esc(l.id)}')">${esc(l.label || "связь")}</div>`;
+  }
+
+  svg.innerHTML = svgHtml;
+  labelsLayer.innerHTML = labelsHtml;
+}
+
+function attachRelDragHandlers(b){
+  const board = document.getElementById("relBoard");
+  if (!board) return;
+
+  board.querySelectorAll(".rel-node").forEach(nodeEl => {
+    nodeEl.addEventListener("pointerdown", e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      const charId = nodeEl.dataset.charId;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origX = b.relPositions[charId]?.x ?? 200;
+      const origY = b.relPositions[charId]?.y ?? 200;
+      let moved = false;
+
+      nodeEl.setPointerCapture(e.pointerId);
+      nodeEl.classList.add("dragging");
+
+      const onMove = mv => {
+        const dx = mv.clientX - startX;
+        const dy = mv.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) > 5) moved = true;
+        if (!moved) return;
+
+        const nx = Math.max(60, Math.min(1140, Math.round(origX + dx)));
+        const ny = Math.max(60, Math.min(760, Math.round(origY + dy)));
+        nodeEl.style.left = nx + "px";
+        nodeEl.style.top = ny + "px";
+        b.relPositions[charId] = { x: nx, y: ny };
+        drawRelEdges(b);
+      };
+
+      const finish = () => {
+        nodeEl.removeEventListener("pointermove", onMove);
+        nodeEl.removeEventListener("pointerup", finish);
+        nodeEl.removeEventListener("pointercancel", finish);
+        nodeEl.classList.remove("dragging");
+
+        if (!moved) {
+          handleRelNodeClick(charId);
+          return;
+        }
+        b.updated = Date.now();
+        save();
+      };
+
+      nodeEl.addEventListener("pointermove", onMove);
+      nodeEl.addEventListener("pointerup", finish);
+      nodeEl.addEventListener("pointercancel", finish);
+    });
+  });
+}
+
+function handleRelNodeClick(charId){
+  if (relLinkingFromId === "__picking__") {
+    relLinkingFromId = charId;
+    render();
+    return;
+  }
+  if (relLinkingFromId) {
+    if (relLinkingFromId === charId) {
+      relLinkingFromId = null;
+      render();
+      return;
+    }
+    const fromId = relLinkingFromId;
+    relLinkingFromId = null;
+    openRelLinkModal(null, fromId, charId);
+    return;
+  }
+  editLoreItem("characters", charId);
+}
+
+function openRelLinkModal(linkId=null, presetFrom="", presetTo=""){
+  const b = activeBook();
+  const chars = b.characters || [];
+  b.relLinks = b.relLinks || [];
+  const existing = linkId ? b.relLinks.find(l => l.id === linkId) : null;
+  const fromId = existing ? existing.from : presetFrom;
+  const toId = existing ? existing.to : presetTo;
+  const label = existing ? (existing.label || "") : "";
+  const dir = existing ? (existing.dir || "to") : "to";
+
+  openModal(`
+    <button class="close" onclick="closeModal()">×</button>
+    <h2>${existing ? "Связь между персонажами" : "Новая связь"}</h2>
+    <div class="row">
+      <div>
+        <label>От кого</label>
+        <select id="relFrom">${chars.map(c => `<option value="${c.id}" ${c.id===fromId?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
+      </div>
+      <div>
+        <label>К кому</label>
+        <select id="relTo">${chars.map(c => `<option value="${c.id}" ${c.id===toId?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
+      </div>
+    </div>
+    <label>Действие или статус отношений</label>
+    <input id="relLabel" value="${esc(label)}" placeholder="Например: Друзья, Враг, Под защитой, Предал, Супруги…">
+    <div class="voice-bar" style="margin-top:8px">
+      ${["Друзья","Враг","Семья","Супруги","Наставник","Под защитой","Доверие","Враждебность","Предательство"].map(p =>
+        `<button type="button" class="rel-legend-pill" onclick="document.getElementById('relLabel').value='${p}'">${p}</button>`
+      ).join("")}
+    </div>
+    <label>Направление линии</label>
+    <select id="relDir">
+      <option value="to" ${dir==="to"?"selected":""}>→ Стрелка от первого ко второму</option>
+      <option value="both" ${dir==="both"?"selected":""}>↔ Взаимная связь (две стрелки)</option>
+      <option value="none" ${dir==="none"?"selected":""}>— Просто линия (без стрелок)</option>
+    </select>
+    <div class="form-actions">
+      ${existing ? `<button type="button" class="btn danger" onclick="deleteRelLink('${existing.id}')">Удалить связь</button>` : ""}
+      <button type="button" class="btn secondary" onclick="closeModal()">Отмена</button>
+      <button type="button" class="btn" onclick="saveRelLink('${existing ? existing.id : ""}')">Сохранить</button>
+    </div>
+  `);
+  setTimeout(() => document.getElementById("relLabel")?.focus(), 40);
+}
+
+function saveRelLink(linkId=""){
+  const b = activeBook();
+  b.relLinks = b.relLinks || [];
+  const from = document.getElementById("relFrom")?.value;
+  const to = document.getElementById("relTo")?.value;
+  const label = (document.getElementById("relLabel")?.value || "").trim() || "связь";
+  const dir = document.getElementById("relDir")?.value || "to";
+
+  if (!from || !to || from === to) {
+    return toast("Выбери двух разных персонажей");
+  }
+
+  if (linkId) {
+    const found = b.relLinks.find(l => l.id === linkId);
+    if (found) Object.assign(found, { from, to, label, dir, updated: Date.now() });
+  } else {
+    b.relLinks.push({ id: "rl-" + uid(), from, to, label, dir, updated: Date.now() });
+  }
+  b.updated = Date.now();
+  save(); closeModal(); render();
+  toast(linkId ? "Связь обновлена" : "Связь добавлена");
+}
+
+function deleteRelLink(linkId){
+  const b = activeBook();
+  b.relLinks = (b.relLinks || []).filter(l => l.id !== linkId);
+  state.deletedIds = state.deletedIds || {};
+  state.deletedIds[linkId] = Date.now();
+  b.updated = Date.now();
+  save(); closeModal(); render();
+  toast("Связь удалена");
 }
 
 </script>
