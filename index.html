@@ -674,12 +674,19 @@ textarea#hwOutputText{
 .rel-canvas-wrap{
   position:relative;overflow:auto;min-height:560px;height:640px;
   background:radial-gradient(circle at 50% 42%,var(--surface) 0%,var(--bg) 78%);
-  border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)
+  border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+  cursor:grab;scrollbar-width:none
 }
-.rel-board{
-  position:relative;min-width:100%;min-height:100%;width:1200px;height:820px;
+.rel-canvas-wrap::-webkit-scrollbar{display:none}
+.rel-canvas-wrap.panning,.rel-canvas-wrap.panning *{cursor:grabbing!important;user-select:none}
+/* свободное поле вокруг доски, чтобы её можно было двигать в любую сторону */
+.rel-space{
+  width:max-content;padding:700px 1200px;
   background-image:radial-gradient(color-mix(in srgb,var(--line) 85%,transparent) 1px,transparent 1px);
   background-size:28px 28px
+}
+.rel-board{
+  position:relative;width:1200px;height:820px
 }
 .rel-svg{
   position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:7;overflow:visible
@@ -5196,10 +5203,6 @@ function renderRelMap(container, b){
   b.relLinks = b.relLinks || [];
   const chars = b.characters;
 
-  // запоминаем, куда была прокручена карта, до перерисовки
-  const oldWrap = document.getElementById("relCanvasWrap");
-  if (oldWrap) relScroll[oldWrap.dataset.bookId] = { x: oldWrap.scrollLeft, y: oldWrap.scrollTop };
-
   const addedMissing = ensureRelPositions(b);
   const bounds = normalizeRelBoardCoordinates(b, false);
   if (bounds.shifted && relScroll[b.id]) {
@@ -5238,12 +5241,12 @@ function renderRelMap(container, b){
         ? "Выбери второго персонажа, чтобы создать или отредактировать связь между ними."
         : relLinkMode
         ? "Нажми на первого персонажа для связи."
-        : "Тяни персонажей по доске (карта автоматически расширяется во все стороны) · клик по линии или подписи открывает редактирование связи."}
+        : "Тяни персонажей по доске · зажми правую кнопку мыши, чтобы двигать доску · клик по линии или подписи открывает редактирование связи."}
     </div>
 
     ${chars.length
       ? `<div class="rel-canvas-wrap" id="relCanvasWrap" data-book-id="${b.id}">
-          <div class="rel-board" id="relBoard" style="width:${bounds.width}px;height:${bounds.height}px">
+          <div class="rel-space"><div class="rel-board" id="relBoard" style="width:${bounds.width}px;height:${bounds.height}px">
             <svg class="rel-svg-under" id="relSvgUnder"></svg>
             <svg class="rel-svg" id="relSvg"></svg>
             <div class="rel-labels-layer" id="relLabelsLayer"></div>
@@ -5263,7 +5266,7 @@ function renderRelMap(container, b){
                 <div class="rel-name-pill">${esc(ch.name)}</div>
               </div>`;
             }).join("")}
-          </div>
+          </div></div>
         </div>`
       : `<div class="empty"><b>Персонажей пока нет</b>Добавь персонажей в вкладке «Персонажи», чтобы построить карту их связей.</div>`
     }
@@ -5271,10 +5274,13 @@ function renderRelMap(container, b){
 
   if (chars.length) {
     const wrap = document.getElementById("relCanvasWrap");
-    if (relScroll[b.id]) {
-      wrap.scrollLeft = relScroll[b.id].x;
-      wrap.scrollTop = relScroll[b.id].y;
-    }
+    wrap.scrollLeft = relScroll[b.id] ? relScroll[b.id].x : 1200;
+    wrap.scrollTop = relScroll[b.id] ? relScroll[b.id].y : 700;
+    // запоминаем положение доски сразу при движении: при перерисовке старый элемент уже удалён
+    wrap.addEventListener("scroll", () => {
+      if (wrap.isConnected) relScroll[b.id] = { x: wrap.scrollLeft, y: wrap.scrollTop };
+    });
+    attachRelPanHandlers(wrap);
     attachRelDragHandlers(b);
     requestAnimationFrame(() => drawRelEdges(b));
   }
@@ -5312,6 +5318,33 @@ function resetRelCircleLayout(){
   b.updated = now;
   save();
   render();
+}
+
+function attachRelPanHandlers(wrap){
+  let start = null;
+  wrap.addEventListener("contextmenu", e => e.preventDefault());
+  wrap.addEventListener("pointerdown", e => {
+    if (e.button !== 2) return;
+    e.preventDefault();
+    start = { x: e.clientX, y: e.clientY, left: wrap.scrollLeft, top: wrap.scrollTop };
+    relDragging = true;
+    wrap.setPointerCapture(e.pointerId);
+    wrap.classList.add("panning");
+  });
+  wrap.addEventListener("pointermove", e => {
+    if (!start) return;
+    wrap.scrollLeft = start.left - (e.clientX - start.x);
+    wrap.scrollTop = start.top - (e.clientY - start.y);
+  });
+  const stop = () => {
+    if (!start) return;
+    start = null;
+    relDragging = false;
+    wrap.classList.remove("panning");
+  };
+  wrap.addEventListener("pointerup", stop);
+  wrap.addEventListener("pointercancel", stop);
+  wrap.addEventListener("lostpointercapture", stop);
 }
 
 function attachRelDragHandlers(renderedBook){
