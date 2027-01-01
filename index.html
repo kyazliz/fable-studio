@@ -2068,16 +2068,25 @@ function mergeStates(local, remote){
         const rp = rb.relPositions || {};
         const lp = lb.relPositions || {};
         const ids = new Set([...Object.keys(rp), ...Object.keys(lp)]);
+        const bookUpdatedPreferLocal = (lb.updated || 0) >= (rb.updated || 0);
         for (const k of ids) {
           const rEntry = rp[k];
           const lEntry = lp[k];
-          if (lEntry && typeof lEntry.x === "number" && typeof lEntry.y === "number") {
-            if (rEntry && typeof rEntry.x === "number" && typeof rEntry.y === "number" && (rEntry.updated || 0) > (lEntry.updated || 0)) {
+          const rValid = rEntry && typeof rEntry.x === "number" && typeof rEntry.y === "number" && !Number.isNaN(rEntry.x) && !Number.isNaN(rEntry.y);
+          const lValid = lEntry && typeof lEntry.x === "number" && typeof lEntry.y === "number" && !Number.isNaN(lEntry.x) && !Number.isNaN(lEntry.y);
+          if (lValid && rValid) {
+            const rUpd = rEntry.updated || 0;
+            const lUpd = lEntry.updated || 0;
+            if (bookUpdatedPreferLocal && lUpd > 0) {
+              mergedPos[k] = (rUpd > lUpd + 5000) ? { ...rEntry } : { ...lEntry };
+            } else if (rUpd > lUpd) {
               mergedPos[k] = { ...rEntry };
             } else {
               mergedPos[k] = { ...lEntry };
             }
-          } else if (rEntry && typeof rEntry.x === "number" && typeof rEntry.y === "number") {
+          } else if (lValid) {
+            mergedPos[k] = { ...lEntry };
+          } else if (rValid) {
             mergedPos[k] = { ...rEntry };
           }
         }
@@ -5179,8 +5188,15 @@ function renderRelMap(container, b){
   const addedMissing = ensureRelPositions(b);
   const bounds = normalizeRelBoardCoordinates(b, false);
   if (addedMissing || bounds.shifted || bounds.shiftX || bounds.shiftY) {
-    b.updated = Date.now();
-    state.updated = Date.now();
+    const now = Date.now();
+    if (bounds.shifted) {
+      for (const ch of chars) {
+        const p = b.relPositions?.[ch.id];
+        if (p) p.updated = now;
+      }
+    }
+    b.updated = now;
+    state.updated = now;
     try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch(e){}
   }
 
@@ -5341,6 +5357,12 @@ function attachRelDragHandlers(b){
         };
 
         const bounds = normalizeRelBoardCoordinates(b, true);
+        if (bounds.shifted) {
+          for (const ch of (b.characters || [])) {
+            const p = b.relPositions?.[ch.id];
+            if (p) p.updated = now;
+          }
+        }
         board.style.width = bounds.width + "px";
         board.style.height = bounds.height + "px";
         board.querySelectorAll(".rel-node").forEach(el => {
@@ -5355,6 +5377,7 @@ function attachRelDragHandlers(b){
 
         b.updated = now;
         state.updated = now;
+        try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch(e){}
         save();
       };
 
