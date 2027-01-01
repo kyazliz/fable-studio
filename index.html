@@ -5089,7 +5089,8 @@ function ensureRelPositions(b){
       const radius = Math.max(190, Math.min(330, 150 + missingChars.length * 16));
       const pt = {
         x: missingChars.length === 1 ? cx : Math.round(cx + Math.cos(angle) * radius),
-        y: missingChars.length === 1 ? cy : Math.round(cy + Math.sin(angle) * (radius * 0.82))
+        y: missingChars.length === 1 ? cy : Math.round(cy + Math.sin(angle) * (radius * 0.82)),
+        updated: Date.now()
       };
       b.relPositions[ch.id] = pt;
       placed.push(pt);
@@ -5113,7 +5114,7 @@ function ensureRelPositions(b){
     if (!chosen) {
       chosen = { x: cx + (placed.length % 5) * 160, y: cy + Math.floor(placed.length / 5) * 160 };
     }
-    b.relPositions[ch.id] = chosen;
+    b.relPositions[ch.id] = { x: chosen.x, y: chosen.y, updated: Date.now() };
     placed.push(chosen);
   });
   return true;
@@ -5151,12 +5152,14 @@ function normalizeRelBoardCoordinates(b, preserveScroll=true){
   const bounds = computeRelBoardBounds(b);
   if (!bounds.shiftX && !bounds.shiftY) return bounds;
 
+  const now = Date.now();
   const chars = b.characters || [];
   for (const ch of chars) {
     const p = b.relPositions?.[ch.id];
     if (p && typeof p.x === "number" && typeof p.y === "number") {
       p.x = Math.round(p.x + bounds.shiftX);
       p.y = Math.round(p.y + bounds.shiftY);
+      p.updated = now;
     }
   }
   if (preserveScroll) {
@@ -5166,7 +5169,8 @@ function normalizeRelBoardCoordinates(b, preserveScroll=true){
       wrap.scrollTop += bounds.shiftY;
     }
   }
-  return computeRelBoardBounds(b);
+  const nextBounds = computeRelBoardBounds(b);
+  return { ...nextBounds, shifted: true, shiftX: bounds.shiftX, shiftY: bounds.shiftY };
 }
 
 function renderRelMap(container, b){
@@ -5174,7 +5178,7 @@ function renderRelMap(container, b){
   b.relLinks = b.relLinks || [];
   const addedMissing = ensureRelPositions(b);
   const bounds = normalizeRelBoardCoordinates(b, false);
-  if (addedMissing || bounds.shiftX || bounds.shiftY) {
+  if (addedMissing || bounds.shifted || bounds.shiftX || bounds.shiftY) {
     b.updated = Date.now();
     state.updated = Date.now();
     try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch(e){}
