@@ -1508,6 +1508,7 @@ let linkingFromId = null;
 let touchStart = null;
 let syncTimer = null;
 let isSyncing = false;
+let syncAgain = false;
 let savedTimelineScrollLeft = 0;
 
 let draftLoreImage = "";
@@ -2139,7 +2140,7 @@ async function syncNow(manual=false){
     if (manual){ page = "settings"; render(); toast("Укажи Gist ID и токен в настройках"); }
     return;
   }
-  if (isSyncing) return;
+  if (isSyncing) { syncAgain = true; return; }
   isSyncing = true;
   updateSyncUI("busy", "Синхронизация...");
   try {
@@ -2161,6 +2162,9 @@ async function syncNow(manual=false){
     const merged = mergeStates(state, remote);
     state = merged;
     localStorage.setItem("fable-v2", JSON.stringify(state));
+    // Экран должен работать с новыми данными, а не со старой копией книги
+    const modalOpen = document.getElementById("modal").classList.contains("open");
+    if (page === "books" && (bookTab === "relmap" || bookTab === "timeline") && !modalOpen && !relDragging) render();
 
     const patchRes = await fetch(`https://api.github.com/gists/${cfg.gistId.trim()}`, {
       method: "PATCH",
@@ -2182,6 +2186,7 @@ async function syncNow(manual=false){
     if (manual) toast("Ошибка синхронизации. Текст сохранён локально.");
   } finally {
     isSyncing = false;
+    if (syncAgain) { syncAgain = false; scheduleSync(); }
   }
 }
 
@@ -2478,7 +2483,7 @@ function renderBookWorkspace(container, b){
     if (!btn) return;
     bookTab = btn.dataset.btab;
     linkingFromId = null;
-    renderBookWorkspace(container, b);
+    renderBookWorkspace(container, activeBook());
   });
 
   const bodyEl = document.getElementById("bookTabContent");
@@ -5049,6 +5054,9 @@ const REL_STYLE_PRESETS = [
 ];
 
 let relLinkFromId = null;
+let relLinkMode = false;
+let relDragging = false;
+const relScroll = {}; // прокрутка карты для каждой книги
 let relTempleFilter = "ALL";
 let draftLoreTemple = "";
 
@@ -5101,6 +5109,7 @@ function ensureRelPositions(b){
         y: missingChars.length === 1 ? cy : Math.round(cy + Math.sin(angle) * (radius * 0.82)),
         updated: Date.now()
       };
+      pt.updated = 0; // автоматическое место не должно перебивать расставленное вручную
       b.relPositions[ch.id] = pt;
       placed.push(pt);
       return;
@@ -5114,7 +5123,7 @@ function ensureRelPositions(b){
         const angle = (2 * Math.PI * s) / steps - Math.PI / 2;
         const tx = Math.round(cx + Math.cos(angle) * r);
         const ty = Math.round(cy + Math.sin(angle) * r);
-        if (isFarEnough(tx, ty)) {
+        if (tx >= 220 && ty >= 190 && isFarEnough(tx, ty)) {
           chosen = { x: tx, y: ty };
           break;
         }
@@ -5123,7 +5132,7 @@ function ensureRelPositions(b){
     if (!chosen) {
       chosen = { x: cx + (placed.length % 5) * 160, y: cy + Math.floor(placed.length / 5) * 160 };
     }
-    b.relPositions[ch.id] = { x: chosen.x, y: chosen.y, updated: Date.now() };
+    b.relPositions[ch.id] = { x: chosen.x, y: chosen.y, updated: 0 };
     placed.push(chosen);
   });
   return true;
@@ -5185,22 +5194,23 @@ function normalizeRelBoardCoordinates(b, preserveScroll=true){
 function renderRelMap(container, b){
   b.characters = b.characters || [];
   b.relLinks = b.relLinks || [];
+  const chars = b.characters;
+
+  // запоминаем, куда была прокручена карта, до перерисовки
+  const oldWrap = document.getElementById("relCanvasWrap");
+  if (oldWrap) relScroll[oldWrap.dataset.bookId] = { x: oldWrap.scrollLeft, y: oldWrap.scrollTop };
+
   const addedMissing = ensureRelPositions(b);
   const bounds = normalizeRelBoardCoordinates(b, false);
-  if (addedMissing || bounds.shifted || bounds.shiftX || bounds.shiftY) {
-    const now = Date.now();
-    if (bounds.shifted) {
-      for (const ch of chars) {
-        const p = b.relPositions?.[ch.id];
-        if (p) p.updated = now;
-      }
-    }
-    b.updated = now;
-    state.updated = now;
-    try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch(e){}
+  if (bounds.shifted && relScroll[b.id]) {
+    relScroll[b.id].x += bounds.shiftX;
+    relScroll[b.id].y += bounds.shiftY;
+  }
+  if (addedMissing || bounds.shifted) {
+    b.updated = Date.now();
+    save();
   }
 
-  const chars = b.characters;
   const activeTemples = TEMPLE_OPTIONS.filter(t => t.id && chars.some(c => c.temple === t.id));
 
   container.innerHTML = `
@@ -5208,7 +5218,7 @@ function renderRelMap(container, b){
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <button type="button" class="btn sm" onclick="editLoreItem('characters')">＋ Персонаж</button>
         <button type="button" class="btn secondary sm" onclick="toggleRelLinkMode()">
-          ${relLinkFromId ? "✕ Отменить связь" : "🕸 Соединить персонажей"}
+          ${relLinkMode || relLinkFromId ? "✕ Отменить связь" : "🕸 Соединить персонажей"}
         </button>
         <button type="button" class="btn ghost sm" onclick="openRelLinkModal()">＋ Подписать связь</button>
         <button type="button" class="btn ghost sm" onclick="resetRelCircleLayout()">⭕ В круг</button>
@@ -5226,11 +5236,13 @@ function renderRelMap(container, b){
     <div class="sub" style="margin-bottom:10px">
       ${relLinkFromId
         ? "Выбери второго персонажа, чтобы создать или отредактировать связь между ними."
+        : relLinkMode
+        ? "Нажми на первого персонажа для связи."
         : "Тяни персонажей по доске (карта автоматически расширяется во все стороны) · клик по линии или подписи открывает редактирование связи."}
     </div>
 
     ${chars.length
-      ? `<div class="rel-canvas-wrap" id="relCanvasWrap">
+      ? `<div class="rel-canvas-wrap" id="relCanvasWrap" data-book-id="${b.id}">
           <div class="rel-board" id="relBoard" style="width:${bounds.width}px;height:${bounds.height}px">
             <svg class="rel-svg-under" id="relSvgUnder"></svg>
             <svg class="rel-svg" id="relSvg"></svg>
@@ -5258,6 +5270,11 @@ function renderRelMap(container, b){
   `;
 
   if (chars.length) {
+    const wrap = document.getElementById("relCanvasWrap");
+    if (relScroll[b.id]) {
+      wrap.scrollLeft = relScroll[b.id].x;
+      wrap.scrollTop = relScroll[b.id].y;
+    }
     attachRelDragHandlers(b);
     requestAnimationFrame(() => drawRelEdges(b));
   }
@@ -5269,9 +5286,10 @@ function setRelTempleFilter(filterId){
 }
 
 function toggleRelLinkMode(){
-  relLinkFromId = relLinkFromId ? null : (activeBook().characters?.[0]?.id || null);
-  if (!relLinkFromId) render();
-  else toast("Нажми на первого персонажа, затем на второго");
+  relLinkMode = !(relLinkMode || relLinkFromId);
+  relLinkFromId = null;
+  render();
+  if (relLinkMode) toast("Нажми на первого персонажа, затем на второго");
 }
 
 function resetRelCircleLayout(){
@@ -5296,7 +5314,10 @@ function resetRelCircleLayout(){
   render();
 }
 
-function attachRelDragHandlers(b){
+function attachRelDragHandlers(renderedBook){
+  // после синхронизации объект книги заменяется новым, поэтому берём свежий по id
+  const bookId = renderedBook.id;
+  const currentBook = () => state.books.find(x => x.id === bookId) || renderedBook;
   const board = document.getElementById("relBoard");
   const wrap = document.getElementById("relCanvasWrap");
   if (!board) return;
@@ -5305,6 +5326,8 @@ function attachRelDragHandlers(b){
     nodeEl.addEventListener("pointerdown", e => {
       if (e.button !== undefined && e.button !== 0) return;
       const charId = nodeEl.dataset.charId;
+      let b = currentBook();
+      relDragging = true;
       const pos = b.relPositions[charId] || { x: 580, y: 380 };
       const startX = e.clientX;
       const startY = e.clientY;
@@ -5320,6 +5343,7 @@ function attachRelDragHandlers(b){
         const dy = moveEv.clientY - startY;
         if (!moved && Math.hypot(dx, dy) > 5) moved = true;
         if (!moved) return;
+        b = currentBook();
 
         const nx = origX + dx;
         const ny = origY + dy;
@@ -5341,6 +5365,8 @@ function attachRelDragHandlers(b){
         nodeEl.removeEventListener("pointerup", finish);
         nodeEl.removeEventListener("pointercancel", finish);
         nodeEl.classList.remove("dragging");
+        relDragging = false;
+        b = currentBook();
 
         if (!moved) {
           handleRelNodeClick(charId);
@@ -5356,7 +5382,7 @@ function attachRelDragHandlers(b){
           updated: now
         };
 
-        const bounds = normalizeRelBoardCoordinates(b, true);
+        const bounds = normalizeRelBoardCoordinates(b, false);
         if (bounds.shifted) {
           for (const ch of (b.characters || [])) {
             const p = b.relPositions?.[ch.id];
@@ -5365,6 +5391,11 @@ function attachRelDragHandlers(b){
         }
         board.style.width = bounds.width + "px";
         board.style.height = bounds.height + "px";
+        // прокрутку сдвигаем после увеличения доски, иначе браузер её обрежет
+        if (bounds.shifted && wrap) {
+          wrap.scrollLeft += bounds.shiftX;
+          wrap.scrollTop += bounds.shiftY;
+        }
         board.querySelectorAll(".rel-node").forEach(el => {
           const id = el.dataset.charId;
           const p = b.relPositions[id];
@@ -5376,8 +5407,6 @@ function attachRelDragHandlers(b){
         drawRelEdges(b);
 
         b.updated = now;
-        state.updated = now;
-        try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch(e){}
         save();
       };
 
@@ -5397,15 +5426,18 @@ function handleRelNodeClick(charId){
   }
   if (relLinkFromId === charId) {
     relLinkFromId = null;
+    relLinkMode = false;
     render();
     return;
   }
   const fromId = relLinkFromId;
   relLinkFromId = null;
+  relLinkMode = false;
   const b = activeBook();
   const existing = (b.relLinks || []).find(l =>
     (l.from === fromId && l.to === charId) || (l.from === charId && l.to === fromId)
   );
+  render();
   openRelLinkModal(existing ? existing.id : null, fromId, charId);
 }
 
