@@ -1473,6 +1473,7 @@ function normalizeState(s){
         };
       }) : [],
       relPositions: (b.relPositions && typeof b.relPositions === "object") ? { ...b.relPositions } : {},
+      relOffset: (b.relOffset && typeof b.relOffset.x === "number" && typeof b.relOffset.y === "number") ? { x: b.relOffset.x, y: b.relOffset.y } : { x: 0, y: 0 },
       relLinks: Array.isArray(b.relLinks) ? b.relLinks.map(l => ({ ...l })) : [],
       updated: b.updated || 0
     };
@@ -5063,27 +5064,117 @@ function getInitials(name=""){
 function ensureRelPositions(b){
   b.relPositions = b.relPositions || {};
   const chars = b.characters || [];
-  const cx = 580, cy = 380;
-  const radius = Math.max(190, Math.min(330, 150 + chars.length * 16));
+  const existingCoords = Object.values(b.relPositions).filter(
+    p => p && typeof p.x === "number" && typeof p.y === "number" && !Number.isNaN(p.x) && !Number.isNaN(p.y)
+  );
+  const cx = existingCoords.length
+    ? Math.round(existingCoords.reduce((acc, p) => acc + p.x, 0) / existingCoords.length)
+    : 580;
+  const cy = existingCoords.length
+    ? Math.round(existingCoords.reduce((acc, p) => acc + p.y, 0) / existingCoords.length)
+    : 380;
+
   const missingChars = chars.filter(ch => {
     const p = b.relPositions[ch.id];
     return !p || typeof p.x !== "number" || typeof p.y !== "number" || Number.isNaN(p.x) || Number.isNaN(p.y);
   });
   if (!missingChars.length) return false;
+
+  const placed = existingCoords.map(p => ({ x: p.x, y: p.y }));
+  const isFarEnough = (x, y) => placed.every(p => Math.hypot(p.x - x, p.y - y) >= 145);
+
   missingChars.forEach((ch, idx) => {
-    const angle = (2 * Math.PI * idx) / Math.max(1, missingChars.length) - Math.PI / 2;
-    b.relPositions[ch.id] = {
-      x: missingChars.length === 1 ? cx : Math.round(cx + Math.cos(angle) * radius),
-      y: missingChars.length === 1 ? cy : Math.round(cy + Math.sin(angle) * (radius * 0.82))
-    };
+    if (!placed.length) {
+      const angle = (2 * Math.PI * idx) / Math.max(1, missingChars.length) - Math.PI / 2;
+      const radius = Math.max(190, Math.min(330, 150 + missingChars.length * 16));
+      const pt = {
+        x: missingChars.length === 1 ? cx : Math.round(cx + Math.cos(angle) * radius),
+        y: missingChars.length === 1 ? cy : Math.round(cy + Math.sin(angle) * (radius * 0.82))
+      };
+      b.relPositions[ch.id] = pt;
+      placed.push(pt);
+      return;
+    }
+
+    let chosen = null;
+    for (let ring = 1; ring <= 12 && !chosen; ring++) {
+      const r = ring * 165;
+      const steps = Math.max(8, ring * 8);
+      for (let s = 0; s < steps; s++) {
+        const angle = (2 * Math.PI * s) / steps - Math.PI / 2;
+        const tx = Math.round(cx + Math.cos(angle) * r);
+        const ty = Math.round(cy + Math.sin(angle) * r);
+        if (isFarEnough(tx, ty)) {
+          chosen = { x: tx, y: ty };
+          break;
+        }
+      }
+    }
+    if (!chosen) {
+      chosen = { x: cx + (placed.length % 5) * 160, y: cy + Math.floor(placed.length / 5) * 160 };
+    }
+    b.relPositions[ch.id] = chosen;
+    placed.push(chosen);
   });
   return true;
+}
+
+function computeRelBoardBounds(b){
+  const padX = 220;
+  const padY = 190;
+  const chars = b.characters || [];
+  const coords = chars
+    .map(ch => b.relPositions?.[ch.id])
+    .filter(p => p && typeof p.x === "number" && typeof p.y === "number" && !Number.isNaN(p.x) && !Number.isNaN(p.y));
+
+  if (!coords.length) {
+    return { minX: 0, minY: 0, width: 1200, height: 820, padX, padY };
+  }
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of coords) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+
+  const shiftX = minX < padX ? Math.ceil(padX - minX) : 0;
+  const shiftY = minY < padY ? Math.ceil(padY - minY) : 0;
+
+  const width = Math.max(1200, Math.ceil(maxX + shiftX + padX));
+  const height = Math.max(820, Math.ceil(maxY + shiftY + padY));
+  return { shiftX, shiftY, width, height, padX, padY };
+}
+
+function normalizeRelBoardCoordinates(b, preserveScroll=true){
+  const bounds = computeRelBoardBounds(b);
+  if (!bounds.shiftX && !bounds.shiftY) return bounds;
+
+  const chars = b.characters || [];
+  for (const ch of chars) {
+    const p = b.relPositions?.[ch.id];
+    if (p && typeof p.x === "number" && typeof p.y === "number") {
+      p.x = Math.round(p.x + bounds.shiftX);
+      p.y = Math.round(p.y + bounds.shiftY);
+    }
+  }
+  if (preserveScroll) {
+    const wrap = document.getElementById("relCanvasWrap");
+    if (wrap) {
+      wrap.scrollLeft += bounds.shiftX;
+      wrap.scrollTop += bounds.shiftY;
+    }
+  }
+  return computeRelBoardBounds(b);
 }
 
 function renderRelMap(container, b){
   b.characters = b.characters || [];
   b.relLinks = b.relLinks || [];
-  if (ensureRelPositions(b)) {
+  const addedMissing = ensureRelPositions(b);
+  const bounds = normalizeRelBoardCoordinates(b, false);
+  if (addedMissing || bounds.shiftX || bounds.shiftY) {
     b.updated = Date.now();
     state.updated = Date.now();
     try { localStorage.setItem("fable-v2", JSON.stringify(state)); } catch(e){}
@@ -5115,12 +5206,12 @@ function renderRelMap(container, b){
     <div class="sub" style="margin-bottom:10px">
       ${relLinkFromId
         ? "Выбери второго персонажа, чтобы создать или отредактировать связь между ними."
-        : "Тяни персонажей по доске · клик по линии или подписи открывает редактирование связи · клик по персонажу в режиме связи соединяет их."}
+        : "Тяни персонажей по доске (карта автоматически расширяется во все стороны) · клик по линии или подписи открывает редактирование связи."}
     </div>
 
     ${chars.length
       ? `<div class="rel-canvas-wrap" id="relCanvasWrap">
-          <div class="rel-board" id="relBoard">
+          <div class="rel-board" id="relBoard" style="width:${bounds.width}px;height:${bounds.height}px">
             <svg class="rel-svg-under" id="relSvgUnder"></svg>
             <svg class="rel-svg" id="relSvg"></svg>
             <div class="rel-labels-layer" id="relLabelsLayer"></div>
@@ -5187,6 +5278,7 @@ function resetRelCircleLayout(){
 
 function attachRelDragHandlers(b){
   const board = document.getElementById("relBoard");
+  const wrap = document.getElementById("relCanvasWrap");
   if (!board) return;
 
   board.querySelectorAll(".rel-node").forEach(nodeEl => {
@@ -5209,11 +5301,18 @@ function attachRelDragHandlers(b){
         if (!moved && Math.hypot(dx, dy) > 5) moved = true;
         if (!moved) return;
 
-        const nx = Math.max(64, Math.min(board.clientWidth - 64, origX + dx));
-        const ny = Math.max(64, Math.min(board.clientHeight - 64, origY + dy));
+        const nx = origX + dx;
+        const ny = origY + dy;
         nodeEl.style.left = nx + "px";
         nodeEl.style.top = ny + "px";
-        b.relPositions[charId] = { x: nx, y: ny, updated: Date.now() };
+        b.relPositions[charId] = { ...(b.relPositions[charId] || {}), x: nx, y: ny };
+
+        const padX = 220, padY = 190;
+        const expandRight = Math.max(board.offsetWidth, Math.ceil(nx + padX));
+        const expandBottom = Math.max(board.offsetHeight, Math.ceil(ny + padY));
+        board.style.width = expandRight + "px";
+        board.style.height = expandBottom + "px";
+
         drawRelEdges(b);
       };
 
@@ -5228,12 +5327,28 @@ function attachRelDragHandlers(b){
           return;
         }
         const now = Date.now();
+        const finalX = Math.round(parseFloat(nodeEl.style.left) || origX);
+        const finalY = Math.round(parseFloat(nodeEl.style.top) || origY);
         b.relPositions[charId] = {
           ...(b.relPositions[charId] || {}),
-          x: origX + Math.round((parseFloat(nodeEl.style.left) || origX) - origX),
-          y: origY + Math.round((parseFloat(nodeEl.style.top) || origY) - origY),
+          x: finalX,
+          y: finalY,
           updated: now
         };
+
+        const bounds = normalizeRelBoardCoordinates(b, true);
+        board.style.width = bounds.width + "px";
+        board.style.height = bounds.height + "px";
+        board.querySelectorAll(".rel-node").forEach(el => {
+          const id = el.dataset.charId;
+          const p = b.relPositions[id];
+          if (p) {
+            el.style.left = p.x + "px";
+            el.style.top = p.y + "px";
+          }
+        });
+        drawRelEdges(b);
+
         b.updated = now;
         state.updated = now;
         save();
