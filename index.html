@@ -689,7 +689,7 @@ textarea#hwOutputText{
   position:relative;width:1200px;height:820px
 }
 .rel-svg{
-  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:7;overflow:visible
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible
 }
 .rel-svg-under{
   position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible
@@ -1482,6 +1482,7 @@ function normalizeState(s){
       relPositions: (b.relPositions && typeof b.relPositions === "object") ? { ...b.relPositions } : {},
       relOffset: (b.relOffset && typeof b.relOffset.x === "number" && typeof b.relOffset.y === "number") ? { x: b.relOffset.x, y: b.relOffset.y } : { x: 0, y: 0 },
       relLinks: Array.isArray(b.relLinks) ? b.relLinks.map(l => ({ ...l })) : [],
+      temples: (b.temples && typeof b.temples === "object") ? { ...b.temples } : {},
       updated: b.updated || 0
     };
   }) : [defaultBook()];
@@ -2101,6 +2102,13 @@ function mergeStates(local, remote){
         return mergedPos;
       })(),
       relLinks: mergeByUpdated(rb.relLinks || [], lb.relLinks || [], deleted),
+      temples: (() => {
+        const out = { ...(rb.temples || {}) };
+        for (const [k, v] of Object.entries(lb.temples || {})) {
+          if (!out[k] || (v.updated || 0) >= (out[k].updated || 0)) out[k] = v;
+        }
+        return out;
+      })(),
       updated: Math.max(lb.updated || 0, rb.updated || 0)
     };
   });
@@ -3673,7 +3681,7 @@ function renderLoreTab(container, b, kind){
               <div class="entry-info">
                 <div class="entry-info-head">
                   <h3>${esc(item.name)}</h3>
-                  ${kind === "characters" && item.temple ? `<span class="entry-badge" title="${esc(getTempleMeta(item.temple).name)}">${getTempleMeta(item.temple).icon} ${esc(getTempleMeta(item.temple).short)}</span>` : ""}
+                  ${kind === "characters" && item.temple ? `<span class="entry-badge" title="${esc(getTempleMeta(item.temple).name)}">${esc(getTempleMeta(item.temple).icon)} ${esc(getTempleMeta(item.temple).short)}</span>` : ""}
                   ${item.extra ? `<span class="entry-badge">${esc(item.extra)}</span>` : ""}
                 </div>
                 ${item.desc ? `<p>${esc(item.desc)}</p>` : `<p style="color:var(--muted);font-style:italic">Описание пока не добавлено.</p>`}
@@ -3776,7 +3784,7 @@ function editLoreItem(kind, id=null){
     ${kind === "characters" ? `
       <label>Храм / принадлежность</label>
       <div class="temple-picker" id="templePicker">
-        ${TEMPLE_OPTIONS.map(t => `<button type="button" class="temple-opt ${draftLoreTemple===t.id?"active":""}" data-temple="${t.id}" onclick="selectDraftTemple('${t.id}')">${t.icon ? t.icon + " " : ""}${esc(t.name)}</button>`).join("")}
+        ${getTemples().map(t => `<button type="button" class="temple-opt ${draftLoreTemple===t.id?"active":""}" data-temple="${t.id}" onclick="selectDraftTemple('${t.id}')">${t.icon ? esc(t.icon) + " " : ""}${esc(t.name)}</button>`).join("")}
       </div>
     ` : ""}
     <label>Описание и детали</label>
@@ -5063,12 +5071,58 @@ const REL_STYLE_PRESETS = [
 let relLinkFromId = null;
 let relLinkMode = false;
 let relDragging = false;
+let relZoom = 1;
 const relScroll = {}; // прокрутка карты для каждой книги
 let relTempleFilter = "ALL";
 let draftLoreTemple = "";
 
+// стандартные храмы плюс твои изменения для текущей книги
+function getTemples(){
+  const custom = activeBook().temples || {};
+  return TEMPLE_OPTIONS.map(t => {
+    const c = custom[t.id];
+    if (!t.id || !c) return t;
+    return { id: t.id, name: c.name, short: c.name.replace(/^Храм\s+/i, ""), icon: c.icon, color: c.color };
+  });
+}
+
 function getTempleMeta(templeId){
-  return TEMPLE_OPTIONS.find(t => t.id === (templeId || "")) || TEMPLE_OPTIONS[0];
+  const list = getTemples();
+  return list.find(t => t.id === (templeId || "")) || list[0];
+}
+
+function openTempleModal(){
+  openModal(`
+    <button class="close" onclick="closeModal()">×</button>
+    <h2>Настройка храмов</h2>
+    ${getTemples().filter(t => t.id).map(t => `
+      <div class="temple-edit" data-temple="${t.id}" style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+        <input class="te-icon" value="${esc(t.icon)}" aria-label="Эмодзи" style="width:56px;text-align:center;margin:0">
+        <input class="te-name" value="${esc(t.name)}" aria-label="Название" style="flex:1;min-width:0;margin:0">
+        <input class="te-color" type="color" value="${esc(t.color)}" aria-label="Цвет" style="width:48px;height:38px;padding:2px;margin:0">
+      </div>`).join("")}
+    <div class="form-actions">
+      <button class="btn secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn" onclick="saveTemples()">Сохранить</button>
+    </div>
+  `);
+}
+
+function saveTemples(){
+  const b = activeBook();
+  const current = getTemples();
+  b.temples = { ...(b.temples || {}) };
+  document.querySelectorAll(".temple-edit").forEach(row => {
+    const old = current.find(t => t.id === row.dataset.temple);
+    const name = row.querySelector(".te-name").value.trim() || old.name;
+    const icon = row.querySelector(".te-icon").value.trim();
+    const color = row.querySelector(".te-color").value;
+    if (name !== old.name || icon !== old.icon || color !== old.color) {
+      b.temples[old.id] = { name, icon, color, updated: Date.now() };
+    }
+  });
+  b.updated = Date.now();
+  save(); closeModal(); render(); toast("Храмы сохранены");
 }
 
 function selectDraftTemple(templeId){
@@ -5206,15 +5260,15 @@ function renderRelMap(container, b){
   const addedMissing = ensureRelPositions(b);
   const bounds = normalizeRelBoardCoordinates(b, false);
   if (bounds.shifted && relScroll[b.id]) {
-    relScroll[b.id].x += bounds.shiftX;
-    relScroll[b.id].y += bounds.shiftY;
+    relScroll[b.id].x += bounds.shiftX * relZoom;
+    relScroll[b.id].y += bounds.shiftY * relZoom;
   }
   if (addedMissing || bounds.shifted) {
     b.updated = Date.now();
     save();
   }
 
-  const activeTemples = TEMPLE_OPTIONS.filter(t => t.id && chars.some(c => c.temple === t.id));
+  const activeTemples = getTemples().filter(t => t.id && chars.some(c => c.temple === t.id));
 
   container.innerHTML = `
     <div class="rel-toolbar">
@@ -5225,12 +5279,18 @@ function renderRelMap(container, b){
         </button>
         <button type="button" class="btn ghost sm" onclick="openRelLinkModal()">＋ Подписать связь</button>
         <button type="button" class="btn ghost sm" onclick="resetRelCircleLayout()">⭕ В круг</button>
+        <button type="button" class="btn ghost sm" onclick="openTempleModal()">⚙ Храмы</button>
       </div>
+      <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px">
+        Масштаб
+        <input type="range" id="relZoomRange" min="30" max="200" step="5" value="${Math.round(relZoom*100)}" oninput="setRelZoom(this.value/100)" style="width:130px;padding:0">
+        <span id="relZoomText" style="min-width:38px">${Math.round(relZoom*100)}%</span>
+      </label>
       <div class="rel-legend">
         <button type="button" class="rel-legend-pill ${relTempleFilter==="ALL"?"active":""}" onclick="setRelTempleFilter('ALL')">Все (${chars.length})</button>
         ${activeTemples.map(t => `
           <button type="button" class="rel-legend-pill ${relTempleFilter===t.id?"active":""}" onclick="setRelTempleFilter('${t.id}')">
-            <span>${t.icon}</span><span>${esc(t.short)}</span>
+            <span>${esc(t.icon)}</span><span>${esc(t.short)}</span>
           </button>
         `).join("")}
       </div>
@@ -5246,7 +5306,7 @@ function renderRelMap(container, b){
 
     ${chars.length
       ? `<div class="rel-canvas-wrap" id="relCanvasWrap" data-book-id="${b.id}">
-          <div class="rel-space"><div class="rel-board" id="relBoard" style="width:${bounds.width}px;height:${bounds.height}px">
+          <div class="rel-space"><div class="rel-board" id="relBoard" style="width:${bounds.width}px;height:${bounds.height}px;zoom:${relZoom}">
             <svg class="rel-svg-under" id="relSvgUnder"></svg>
             <svg class="rel-svg" id="relSvg"></svg>
             <div class="rel-labels-layer" id="relLabelsLayer"></div>
@@ -5258,10 +5318,10 @@ function renderRelMap(container, b){
               return `<div class="rel-node ${isSrc?"linking-source":""} ${isDimmed?"dimmed":""}" data-char-id="${ch.id}" style="left:${pos.x}px;top:${pos.y}px;--temple-color:${temple.color}">
                 <div class="rel-avatar-wrap" title="${esc(ch.name)}${temple.id ? " · " + temple.name : ""}">
                   ${ch.image
-                    ? `<img class="rel-avatar-img" src="${ch.image}" alt="${esc(ch.name)}">`
+                    ? `<img class="rel-avatar-img" draggable="false" src="${ch.image}" alt="${esc(ch.name)}">`
                     : `<div class="rel-avatar-initials">${esc(getInitials(ch.name))}</div>`
                   }
-                  ${temple.id ? `<div class="rel-temple-badge" title="${esc(temple.name)}">${temple.icon}</div>` : ""}
+                  ${temple.id ? `<div class="rel-temple-badge" title="${esc(temple.name)}">${esc(temple.icon)}</div>` : ""}
                 </div>
                 <div class="rel-name-pill">${esc(ch.name)}</div>
               </div>`;
@@ -5281,6 +5341,12 @@ function renderRelMap(container, b){
       if (wrap.isConnected) relScroll[b.id] = { x: wrap.scrollLeft, y: wrap.scrollTop };
     });
     attachRelPanHandlers(wrap);
+    wrap.addEventListener("wheel", e => {
+      e.preventDefault();
+      if (relDragging) return;
+      const r = wrap.getBoundingClientRect();
+      setRelZoom(relZoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - r.left - wrap.clientLeft, e.clientY - r.top - wrap.clientTop);
+    }, { passive: false });
     attachRelDragHandlers(b);
     requestAnimationFrame(() => drawRelEdges(b));
   }
@@ -5318,6 +5384,23 @@ function resetRelCircleLayout(){
   b.updated = now;
   save();
   render();
+}
+
+// меняет масштаб так, чтобы точка (px, py) на экране осталась на месте
+function setRelZoom(value, px, py){
+  const wrap = document.getElementById("relCanvasWrap");
+  const board = document.getElementById("relBoard");
+  if (!wrap || !board) return;
+  const next = Math.min(2, Math.max(0.3, value));
+  if (px === undefined) { px = wrap.clientWidth / 2; py = wrap.clientHeight / 2; }
+  const bx = (wrap.scrollLeft + px - 1200) / relZoom;
+  const by = (wrap.scrollTop + py - 700) / relZoom;
+  relZoom = next;
+  board.style.zoom = next;
+  wrap.scrollLeft = 1200 + bx * next - px;
+  wrap.scrollTop = 700 + by * next - py;
+  document.getElementById("relZoomRange").value = Math.round(next * 100);
+  document.getElementById("relZoomText").textContent = Math.round(next * 100) + "%";
 }
 
 function attachRelPanHandlers(wrap){
@@ -5378,8 +5461,8 @@ function attachRelDragHandlers(renderedBook){
         if (!moved) return;
         b = currentBook();
 
-        const nx = origX + dx;
-        const ny = origY + dy;
+        const nx = origX + dx / relZoom;
+        const ny = origY + dy / relZoom;
         nodeEl.style.left = nx + "px";
         nodeEl.style.top = ny + "px";
         b.relPositions[charId] = { ...(b.relPositions[charId] || {}), x: nx, y: ny };
@@ -5426,8 +5509,8 @@ function attachRelDragHandlers(renderedBook){
         board.style.height = bounds.height + "px";
         // прокрутку сдвигаем после увеличения доски, иначе браузер её обрежет
         if (bounds.shifted && wrap) {
-          wrap.scrollLeft += bounds.shiftX;
-          wrap.scrollTop += bounds.shiftY;
+          wrap.scrollLeft += bounds.shiftX * relZoom;
+          wrap.scrollTop += bounds.shiftY * relZoom;
         }
         board.querySelectorAll(".rel-node").forEach(el => {
           const id = el.dataset.charId;
@@ -5559,6 +5642,13 @@ function drawRelEdges(b){
     const rimY = p2.y - uy * AVATAR_R;
 
     topHtml += `<line x1="${pTipStart.x}" y1="${pTipStart.y}" x2="${rimX}" y2="${rimY}" stroke="${color}" stroke-width="3" stroke-linecap="round" marker-end="url(#${markerId})" opacity="${opacity}"/>`;
+    if (lnk.both) {
+      const back = pointOnQuad(p1, ctrl, p2, 1 - tStart);
+      const len = Math.hypot(p1.x - ctrl.x, p1.y - ctrl.y) || 1;
+      const sx = p1.x - (p1.x - ctrl.x) / len * AVATAR_R;
+      const sy = p1.y - (p1.y - ctrl.y) / len * AVATAR_R;
+      topHtml += `<line x1="${back.x}" y1="${back.y}" x2="${sx}" y2="${sy}" stroke="${color}" stroke-width="3" stroke-linecap="round" marker-end="url(#${markerId})" opacity="${opacity}"/>`;
+    }
     topHtml += `<path d="${dFull}" class="rel-edge-hit" fill="none" stroke="transparent" stroke-width="16" onclick="openRelLinkModal('${lnk.id}')"/>`;
 
     const mx = ctrl.x;
@@ -5603,6 +5693,9 @@ function openRelLinkModal(linkId=null, presetFrom="", presetTo=""){
         <select id="relTo">${chars.map(c => `<option value="${c.id}" ${lnk.to===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
       </div>
     </div>
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+      <input type="checkbox" id="relBoth" ${lnk.both?"checked":""} style="width:auto;margin:0"> Двусторонняя стрелка ↔
+    </label>
     <label>Подпись связи</label>
     <input id="relLabel" value="${esc(lnk.label||"")}" placeholder="Например: тайный союзник, наставник, кровный долг">
     <div class="row">
@@ -5640,13 +5733,14 @@ function saveRelLink(linkId){
   const style = document.getElementById("relStyle").value;
   const color = document.querySelector("#relColorLine .swatch.selected")?.dataset.col || "#8b5360";
   const note = document.getElementById("relNote").value;
+  const both = document.getElementById("relBoth").checked;
 
   b.relLinks = b.relLinks || [];
   if (linkId) {
     const found = b.relLinks.find(l => l.id === linkId);
-    if (found) Object.assign(found, { from, to, label, style, color, note, updated: Date.now() });
+    if (found) Object.assign(found, { from, to, label, style, color, note, both, updated: Date.now() });
   } else {
-    b.relLinks.push({ id: "rl-" + uid(), from, to, label, style, color, note, updated: Date.now() });
+    b.relLinks.push({ id: "rl-" + uid(), from, to, label, style, color, note, both, updated: Date.now() });
   }
   b.updated = Date.now();
   save();
